@@ -1,4 +1,4 @@
-<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-04-09 -->
+<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-27 -->
 <!-- Load alongside profile.json — this file captures what profile.json cannot: observations, patterns, history -->
 
 # Athlete Notes — Henrique Ramos
@@ -64,14 +64,19 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 
 - **2026-04-05**: Trains gym 6 days/week (Mon–Sat) and plays futsal Tue + Thu evenings. Gym on futsal days is morning-only. Recovery window between morning gym and evening futsal is a key constraint — programme must account for this.
 - **2026-04-05**: No current injuries. Equipment-rich gym (full list in profile.json).
+- **2026-12-27**: Futsal Tue/Thu sessions are technical/functional, not matches (occasional weekend match max 1x/month). Prefers not to train Sunday; 5 sessions/week, 1:30–2h available; all listed equipment available, dumbbells up to 40 kg.
+- **2026-12-27**: Lower-body dominant and strong (Smith squat 100 kg×3×10, leg press 200 kg×3×10, hip thrust 80 kg×3×10, RDL 70 kg total×3×10); arms lag aesthetically (38 cm flexed, limited direct bicep/tricep volume previously).
+- **2026-12-27**: New split: Mon Pull A (width), Tue Push, Thu Pull B (thickness), Fri Arms & Delts, Sat Legs. Back 2x/week, arms 2–3x/week direct, one stable Saturday leg routine (no A/B weekly alternation; variants were ~70% identical and athlete does not get bored with stable plans). Drop set/rest-pause allowed on last set of isolators only, max 1–2 per session; never on compounds.
 
 ## Metabolic / Progress Notes
 
 - **2026-04-05**: Starting point: 80kg, 12.5% BF, LBM ~70kg. Target: 72–74kg. WROC target: −0.5 to −0.7 kg/wk.
+- **2026-12-27**: Check-in: 77.5 kg, 7-site skinfold sum 64 mm → JP7 ~8.9% BF, LBM ~70.6 kg (lean mass preserved). Target updated to 75–76 kg; slow recomposition, not aggressive cut. Desk job with few daily steps; 8h sleep; creatine + whey daily; ~3–3.5 L beer once weekly plus occasional sweets.
 
 ## Athlete Preferences & Overrides
 
-- *(none recorded yet)*
+- **2026-12-27**: Likes leg press and hip thrust; wants to keep both. Likes drop sets (8 reps → reduce ~30% → 8 more) and rest-pause, but only on isolators. Prefers a stable routine over frequent exercise variation.
+- **2026-12-27**: Goal is aesthetic (arms, V-shape back/shoulders) + futsal performance; target 75–76 kg because heavier weights reduce explosiveness.
 
 ## Upcoming Events / Context
 

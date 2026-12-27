@@ -1,0 +1,53 @@
+{
+  "date": "2026-12-27",
+  "athlete": "Henrique Ramos",
+  "decisions": [
+    {
+      "key": "training_split",
+      "value": "5-day Pull A / Push / Pull B / Arms & Delts / Legs"
+    },
+    {
+      "key": "back_frequency",
+      "value": "2x/week — Pull A Monday (width) and Pull B Thursday (thickness)"
+    },
+    {
+      "key": "arm_focus",
+      "value": "Dedicated Arms & Delts day Friday; direct arm frequency 2–3x/week, ~15 sets each for biceps and triceps"
+    },
+    {
+      "key": "legs_frequency",
+      "value": "1x/week Saturday; single stable routine, no weekly A/B alternation"
+    },
+    {
+      "key": "intensification_techniques",
+      "value": "Drop set and rest-pause allowed on last set of isolators only; max 1–2 exercises per session"
+    },
+    {
+      "key": "target_weight_kg",
+      "value": {
+        "min": 75,
+        "max": 76
+      }
+    },
+    {
+      "key": "futsal_sessions",
+      "value": "Technical/functional sessions Tuesday and Thursday evenings; occasional weekend match max 1x/month"
+    }
+  ],
+  "preferences_delta": {
+    "food_swaps": [],
+    "food_additions": [],
+    "food_removals": [],
+    "constraints_added": [],
+    "constraints_removed": [],
+    "schedule_changes": []
+  },
+  "plan_rationale_deltas": [
+    "Replaced the previous 5-day upper-body split with Pull A / Push / Pull B / Arms & Delts / Legs to give arms a dedicated day and keep back 2x/week for V-shape.",
+    "Reduced legs to one weekly session because athlete is lower-dominant, responds easily, and trains futsal 2x/week; kept leg press and hip thrust.",
+    "Removed weekly Legs A/B alternation: the two variants were ~70% identical; a single stable routine improves progressive overload tracking and athlete does not get bored with stable plans.",
+    "Updated target weight from 72–74 kg to 75–76 kg based on athlete preference for futsal explosiveness; current BF ~9%.",
+    "Replaced high-volume core (4×10 ab wheel + 4×10 cable crunch twice weekly) with 2–3 core exposures of 2–3 sets weekly."
+  ],
+  "notes": "Updated 2026-12-27 measurements include 7-site skinfolds (~8.9% BF JP7, sum 64 mm). No current injuries; history of resolved shoulder and knee pain. Prefers not to train Sunday. Sleep 8h/night; creatine and whey daily. Beer ~3–3.5 L once weekly plus occasional sweets; desk job with low daily steps. Athlete likes drop sets and rest-pause but does not get bored with stable exercises."
+}

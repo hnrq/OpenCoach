@@ -4,13 +4,13 @@
   "birth_date": "1999-08-21",
   "height_cm": 171,
   "sport_goal": "Futsal",
-  "target_weight_kg": { "min": 72, "max": 74 },
+  "target_weight_kg": { "min": 75, "max": 76 },
   "training_schedule": {
     "sport_days": ["tuesday", "thursday"],
     "sport_timing": "evening",
-    "gym_days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday"],
+    "gym_days": ["monday", "tuesday", "thursday", "friday", "saturday"],
     "gym_timing_on_sport_days": "morning",
-    "rest_days": ["sunday"]
+    "rest_days": ["wednesday", "sunday"]
   },
   "injuries": []
 }
