@@ -7,8 +7,7 @@ dist/
 ui/.astro/
 ui/dist/
 
-# Environment and secrets
-.env
+# Environment (dotenvx-encrypted .env is committed on purpose)
 .env.*
 !.env.example
 
