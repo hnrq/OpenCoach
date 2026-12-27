@@ -75,6 +75,7 @@
       "exercises": [
         {
           "name": "pull-up",
+          "exerciseId": "exr_41n2hsBtDXapcADg",
           "sets": 4,
           "reps": "6–10",
           "rpe": "8",
@@ -193,6 +194,7 @@
         },
         {
           "name": "dumbbell lateral raise",
+          "exerciseId": "exr_41n2hjuGpcex14w7",
           "sets": 3,
           "reps": "12–15",
           "rpe": "8",
@@ -384,6 +386,7 @@
         },
         {
           "name": "dumbbell lateral raise",
+          "exerciseId": "exr_41n2hjuGpcex14w7",
           "sets": 3,
           "reps": "12–15",
           "rpe": "8",
@@ -452,6 +455,7 @@
         },
         {
           "name": "dumbbell romanian deadlift",
+          "exerciseId": "exr_41n2hn8rpbYihzEW",
           "sets": 3,
           "reps": "8–10",
           "rpe": "7–8",

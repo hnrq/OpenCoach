@@ -25,6 +25,7 @@ pnpm opencoach new-session <type> --date $(date +%F)   # measures|diet|training|
 pnpm opencoach save-session all --date $(date +%F)     # validation gate
 pnpm opencoach analyze-progress                        # WROC + BF deltas
 pnpm opencoach get-metric measures .core_metrics.weight 5
+pnpm opencoach query "select date, json_extract(doc,'$.core_metrics.weight') kg from sessions where type='measures' order by date"
 pnpm opencoach commit-session --date $(date +%F)
 ```
 
@@ -102,6 +103,8 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
   fats ≥ 0.8 g/kg, Energy Availability never below 30 kcal/kg FFM/day.
 - **Full exercise detail** in every training session: name, sets, reps, RPE, coaching note.
 - **Exercise data** comes from the ExerciseDB MCP (`RAPIDAPI_KEY`). No hardcoded library.
+  Every exercise records the `exerciseId` it returned — `save-session` rejects training files
+  whose exercises lack one (`--allow-missing-exercise-ids` only for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
 
 ## Tooling: context-mode and graphify
@@ -109,11 +112,12 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - **context-mode first.** Script output, git/log/JSON dumps and anything over ~20 lines go
   through `ctx_execute` printing only the answer — not raw `bash`/`read`. Large results are
   indexed; retrieve them with `ctx_search`.
-- **graphify** — `graphify-out/` holds the repo knowledge graph. Treat codebase and
-  architecture questions as graph queries first: `pnpm opencoach` internals, "where is X",
-  "what calls Y", "how do diet and training schemas relate". Run it through context-mode:
+- **graphify (code only)** — `graphify-out/` holds a code graph built from local AST: no LLM, no
+  API key. Use it for structural questions (`pnpm opencoach` internals, "where is X", "what calls Y"):
   ```bash
   ctx_execute({ language: "shell", code: "graphify query \"...\"" })
   ```
-  Rebuild after structural changes with `graphify . --update`; index the fresh report with
-  `ctx_index({ path: "graphify-out/GRAPH_REPORT.md" })`.
+  Rebuild after structural changes with `graphify . --code-only` (add `--force` if the graph got
+  smaller), then `graphify cluster-only .` to refresh `GRAPH_REPORT.md`.
+  Markdown is **not** in the graph: index `.pi/context/coaching/` once with `ctx_index` and answer
+  coaching-rule questions with `ctx_search`, not grep.

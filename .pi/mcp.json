@@ -7,8 +7,16 @@
         "x-api-host": "edb-with-videos-and-images-by-ascendapi.p.rapidapi.com",
         "x-api-key": "${RAPIDAPI_KEY}"
       },
-      "exposure": "deferred",
+      "exposure": "codemode",
+      "toolExposure": {
+        "Get_Exercises": "direct",
+        "Get_Exercise_By_Id": "direct"
+      },
       "description": "ExerciseDB API - exercise catalogue with videos and images, searchable by body part, equipment and target muscle"
+    },
+    "linear": {
+      "url": "https://mcp.linear.app/mcp",
+      "enabled": false
     }
   }
 }

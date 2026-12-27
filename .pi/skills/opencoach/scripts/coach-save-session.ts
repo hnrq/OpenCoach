@@ -40,9 +40,34 @@ function resolvePath(type: SessionType, date: string): string {
 	return path.join(root, type, `${type}-${date}.json`);
 }
 
+/**
+ * Every exercise in a new training plan must carry the exerciseId ExerciseDB returned.
+ * Without it a plan cannot be traced to the API, so an invented exercise library passes unnoticed.
+ * Returns one line per session that has exercises missing an id.
+ */
+function missingExerciseIdProblems(data: unknown): string[] {
+	const sessions = (data as { sessions?: unknown }).sessions;
+	if (!Array.isArray(sessions)) return [];
+	const problems: string[] = [];
+	const collect = (list: unknown): string[] =>
+		Array.isArray(list)
+			? list
+					.filter((e: any) => typeof e?.exerciseId !== "string" || e.exerciseId.trim() === "")
+					.map((e: any) => e?.name ?? "(unnamed exercise)")
+			: [];
+	for (const session of sessions as any[]) {
+		const missing = [...collect(session?.exercises)];
+		if (session?.alternating_weeks && typeof session.alternating_weeks === "object") {
+			for (const week of Object.values(session.alternating_weeks) as any[]) missing.push(...collect(week?.exercises));
+		}
+		if (missing.length > 0) problems.push(`${session?.day ?? "?"}: ${missing.join(", ")}`);
+	}
+	return problems;
+}
+
 // ── Core save logic ───────────────────────────────────────────────────────────
 
-function saveOne(type: SessionType, sourcePath: string, targetPath: string): boolean {
+function saveOne(type: SessionType, sourcePath: string, targetPath: string, allowMissingExerciseIds: boolean): boolean {
 	assertSafePath(targetPath);
 
 	if (!fs.existsSync(sourcePath)) {
@@ -73,6 +98,17 @@ function saveOne(type: SessionType, sourcePath: string, targetPath: string): boo
 		return false;
 	}
 
+	if (type === "training" && !allowMissingExerciseIds) {
+		const problems = missingExerciseIdProblems(data);
+		if (problems.length > 0) {
+			console.error(`  ✗ training: exercises without an ExerciseDB exerciseId:`);
+			for (const problem of problems) console.error(`      ${problem}`);
+			console.error(`      Fix: call the exercisedb MCP Get_Exercises and copy each exerciseId into the file.`);
+			console.error(`      Saving a legacy/untraceable plan on purpose: add --allow-missing-exercise-ids.`);
+			return false;
+		}
+	}
+
 	// Write the original data (not result.data) to preserve any extra fields
 	// the AI agent may have added beyond the schema definition.
 	const targetDir = path.dirname(targetPath);
@@ -100,6 +136,9 @@ Types:
 Options:
   --date YYYY-MM-DD   Resolve path automatically as <type>/<type>-YYYY-MM-DD.json
                       (in-place validate; file must already exist)
+  --allow-missing-exercise-ids
+                      Skip the ExerciseDB exerciseId check for training files
+                      (legacy or hand-written plans only)
   --help              Show this help
 
 Examples:
@@ -145,7 +184,8 @@ async function main() {
 		}
 	}
 
-	const explicitPath = !date && args.length >= 2 ? args[1] : null;
+	const explicitPath = !date && args.length >= 2 && !args[1].startsWith("--") ? args[1] : null;
+	const allowMissingExerciseIds = args.includes("--allow-missing-exercise-ids");
 	const today = new Date().toISOString().split("T")[0];
 
 	// ── all type ──────────────────────────────────────────────────────────────
@@ -158,7 +198,7 @@ async function main() {
 		let anyFailed = false;
 		for (const t of ALL_TYPES) {
 			const p = resolvePath(t, date);
-			if (!saveOne(t, p, p)) anyFailed = true;
+			if (!saveOne(t, p, p, allowMissingExerciseIds)) anyFailed = true;
 		}
 		if (anyFailed) {
 			console.error("\nOne or more session types failed validation. Fix the errors above and retry.");
@@ -187,7 +227,7 @@ async function main() {
 	}
 
 	console.log(`\nSaving ${sessionType} session...\n`);
-	if (!saveOne(sessionType, sourcePath, targetPath)) process.exit(1);
+	if (!saveOne(sessionType, sourcePath, targetPath, allowMissingExerciseIds)) process.exit(1);
 }
 
 main().catch((err) => {

@@ -68,9 +68,10 @@ export const Exercise = z.object({
 		.describe("RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8"),
 	note: z.string().optional().describe("Coaching cue for the athlete, e.g. 'Drive knees out at bottom'"),
 	// ExerciseDB fields — optional since legacy files won't have them
-	bodyPart: z.string().optional().describe("From ExerciseDB: body part category, e.g. 'chest', 'legs'"),
-	equipment: z.string().optional().describe("From ExerciseDB: equipment required, e.g. 'barbell', 'dumbbell'"),
-	target: z.string().optional().describe("From ExerciseDB: primary target muscle, e.g. 'pectorals', 'quads'"),
+	exerciseId: z.string().optional().describe("From ExerciseDB: exerciseId returned by Get_Exercises, e.g. 'exr_41n2hxnFMotsXTj3'. New plans must include it — save-session rejects training files whose exercises lack it"),
+	bodyPart: z.string().optional().describe("From ExerciseDB: first element of the uppercase bodyParts array, e.g. 'CHEST', 'THIGHS'"),
+	equipment: z.string().optional().describe("From ExerciseDB: first element of the uppercase equipments array, e.g. 'BARBELL', 'BODY WEIGHT'"),
+	target: z.string().optional().describe("From ExerciseDB: first element of the uppercase targetMuscles array, e.g. 'PECTORALIS MAJOR STERNAL HEAD', 'BICEPS BRACHII'"),
 });
 
 export const MetabolicPrimer = z.object({

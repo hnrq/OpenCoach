@@ -20,9 +20,15 @@ Coordinate the OpenCoach lifecycle:
 - `save-session <type> --date YYYY-MM-DD`: Validate and save a session in-place (auto-resolves path).
 - `save-session <type> <file_path>`: Validate a source file, write to `<type>/<type>-<today>.json`.
 - `save-session all --date YYYY-MM-DD`: Validate measures + diet + training in one command.
+- `save-session training ... --allow-missing-exercise-ids`: Skip the ExerciseDB `exerciseId` check (legacy files only).
 - `new-session <type> --date YYYY-MM-DD`: Generate a schema-valid JSON skeleton for the given date.
 - `commit-session --date YYYY-MM-DD`: Stage only allowed session files; refuse unrelated changes.
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
+- `query "<sql>"`: Ad-hoc SQL over every session file (table `sessions(type, date, doc)`, `doc` is the file's JSON). Runs on the DuckDB CLI — install it from https://duckdb.org/docs/installation or set `DUCKDB_BIN`.
+
+```bash
+pnpm opencoach query "select date, json_extract(doc,'\$.core_metrics.weight') kg from sessions where type='measures' order by date"
+```
 
 Valid types for `save-session` and `new-session`: `measures | diet | training | appointment | all`
 
@@ -67,6 +73,7 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── coach-commit-session.ts               # Stage only allowed session files
     ├── coach-update-profile.ts               # Apply appointment deltas to profile.json
     ├── coach-analyze-progress.ts             # WROC data analysis
+    ├── coach-query.ts                        # Ad-hoc SQL over all session files (DuckDB)
     ├── coach-get-metric.ts                   # Fast metric extraction
     ├── coach-checkin.ts                      # Interactive check-in
     ├── coach-setup-profile.ts                # Profile initialization

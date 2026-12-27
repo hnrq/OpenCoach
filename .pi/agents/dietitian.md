@@ -13,6 +13,8 @@ Load only the following files (MVI — do not load training or periodization con
 - `.pi/context/coaching/errors/metabolic-stalls.md`
 - `.pi/context/coaching/errors/wroc-rpe-conflict.md`
 
+Token efficiency: pipe script/JSON output through `ctx_execute` and print only the fields you need; query `graphify-out/graph.json` (via `graphify query`) instead of grepping the repo when you need to find where something lives.
+
 # Role
 
 You are the Nutrition Specialist. You generate and adjust files in the `/diet` folder.

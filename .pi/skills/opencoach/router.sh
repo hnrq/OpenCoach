@@ -58,6 +58,10 @@ case $COMMAND in
     # Usage: opencoach fetch-vocabulary
     bun run "$SCRIPTS_DIR/coach-fetch-exercisedb-vocabulary.ts" "$@"
     ;;
+  query)
+    # Usage: opencoach query "<sql>"  -- SQL over all session files (table: sessions(type,date,doc))
+    bun run "$SCRIPTS_DIR/coach-query.ts" "$@"
+    ;;
   --help|-h|help)
     echo ""
     echo "Usage: opencoach <command> [options]"

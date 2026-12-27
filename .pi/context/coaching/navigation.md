@@ -48,6 +48,7 @@ coaching/
 | **New Check-in** | `guides/tracking-measures.md` |
 | **ExerciseDB Query Strategy** | `lookup/exercisedb-optimization.md` |
 | **Athlete history & observations** | `athlete-notes.md` — dated free-text; append after each appointment |
+| **Where does code X live / what calls Y** | `graphify query "..."` over `graphify-out/graph.json` — never grep the whole repo |
 | **Build a meal plan** | `guides/diet-ingredient-constraints.md` — enforce before writing |
 | **WROC analysis** | `analytics/wroc.json` — always load this, update after each session |
 | **Fix weight stall** | `errors/metabolic-stalls.md` |

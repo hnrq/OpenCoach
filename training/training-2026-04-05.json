@@ -300,6 +300,7 @@
         },
         {
           "name": "dumbbell lateral raise",
+          "exerciseId": "exr_41n2hjuGpcex14w7",
           "warmup_sets": [
             { "reps": 15, "load": "light" },
             { "reps": 15, "load": "moderate" }
@@ -328,6 +329,7 @@
         },
         {
           "name": "dumbbell arnold press",
+          "exerciseId": "exr_41n2hMRXm49mM62z",
           "warmup_sets": [
             { "reps": 15, "load": "light" },
             { "reps": 15, "load": "moderate" }
@@ -352,6 +354,7 @@
         },
         {
           "name": "dumbbell front raise",
+          "exerciseId": "exr_41n2howQHvcrcrW6",
           "sets": 3,
           "reps": "10",
           "rpe": "8",
@@ -525,6 +528,7 @@
         },
         {
           "name": "romanian deadlift",
+          "exerciseId": "exr_41n2hn8rpbYihzEW",
           "warmup_sets": [
             { "reps": 12, "load": "~50% working weight" }
           ],
