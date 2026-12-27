@@ -27,3 +27,6 @@ Thumbs.db
 *.swo
 *~
 .idea/
+
+# local MCP config (holds the Hevy OAuth client secret)
+.pi/mcp-adapter.json
