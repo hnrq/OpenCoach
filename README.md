@@ -1,8 +1,10 @@
 # OpenCoach
 
-**A personal AI coaching system for fitness and nutrition, built on [OpenCode](https://opencode.ai).**
+**A personal AI coaching system for fitness and nutrition, built on [Pi](https://pi.dev).**
 
-OpenCoach automates your check-in appointments: it analyzes your body composition progress, generates a sport-specific diet plan, and designs a training session — all from structured JSON data stored in this repository.
+OpenCoach automates your check-in appointments: it analyzes body composition progress, generates
+a sport-specific diet plan, and designs a training session — all from structured JSON data stored
+in this repository.
 
 ---
 
@@ -11,20 +13,18 @@ OpenCoach automates your check-in appointments: it analyzes your body compositio
 Every coaching session follows the **Propose → Approve → Execute** pattern:
 
 ```
-opencoach setup-profile   # one-time: name, gender, birth date, height, sport goal
-opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 skinfolds
+pnpm opencoach setup-profile   # one-time: name, gender, birth date, height, sport goal
+pnpm opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 skinfolds
     ↓
 /appointment
     ↓
-1. Guard Check           → reads profile.json + today's measures file
+1. Intake                → profile.json + today's measures file
     ↓
-2. Analysis              → WROC + BF% deltas         [APPROVAL GATE]
+2. Analysis              → WROC + BF% deltas              [APPROVAL GATE]
     ↓
-3. Nutrition Plan        → diet file generated        [APPROVAL GATE]
+3. Nutrition + Training  → dietitian + programmer, parallel [APPROVAL GATE]
     ↓
-4. Training Plan         → training file generated    [APPROVAL GATE]
-    ↓
-5. Commit                → all files committed to git
+4. Commit                → appointment artifact + git commit
 ```
 
 ---
@@ -69,10 +69,11 @@ OpenCoach adapts training and nutrition to your athletic goal. Supported profile
 
 | Agent | Role |
 |---|---|
-| **Head Coach** (`opencoach.md`) | Orchestrates the full appointment workflow |
-| **Analyst** | Calculates WROC and BF% deltas from `/measures` data |
-| **Dietitian** | Generates diet plans in `/diet` using Michaels + sport context |
-| **Programmer** | Designs training sessions in `/training` via ExerciseDB API |
+| **Head Coach** (`AGENTS.md`) | Runs the appointment, owns validation and commit |
+| **Dietitian** (`.pi/agents/dietitian.md`) | Generates diet plans in `/diet` |
+| **Programmer** (`.pi/agents/programmer.md`) | Designs training sessions in `/training` |
+
+Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline by the Head Coach.
 
 ---
 
@@ -80,17 +81,21 @@ OpenCoach adapts training and nutrition to your athletic goal. Supported profile
 
 ```
 /
-├── measures/          # Body measurement JSON files (measures-YYYY-MM-DD.json)
-├── diet/              # Diet plan JSON files (diet-YYYY-MM-DD.json)
-├── training/          # Training session JSON files (training-YYYY-MM-DD.json)
-├── profile.json       # Demographics: name, gender, birth_date, height_cm, sport_goal
-├── .opencode/
-│   ├── agent/
-│   │   ├── core/opencoach.md           # Head Coach
-│   │   └── subagents/opencoach/        # Analyst, Dietitian, Programmer
-│   ├── command/appointment.md          # /appointment command
-│   └── context/coaching/               # Methodology reference files
-└── ui/                                 # Astro viewer (GitHub Pages)
+├── measures/                     # measures-YYYY-MM-DD.json
+├── diet/                         # diet-YYYY-MM-DD.json
+├── training/                     # training-YYYY-MM-DD.json
+├── appointments/                 # appointment-YYYY-MM-DD.json
+├── analytics/wroc.json           # latest progress analysis
+├── profile.json                  # name, gender, birth_date, height_cm, sport_goal
+├── AGENTS.md                     # Head Coach workflow and repo rules
+├── .pi/
+│   ├── agents/                   # dietitian, programmer subagents
+│   ├── prompts/                  # /appointment, /checkin, /setup-profile
+│   ├── skills/opencoach/         # the opencoach CLI (router.sh + scripts)
+│   ├── context/coaching/         # methodology, schemas, athlete notes
+│   └── mcp.json                  # ExerciseDB API server
+├── packages/schemas/src/         # Zod schemas (source of truth)
+└── ui/                           # Astro viewer (GitHub Pages)
 ```
 
 ---
@@ -99,40 +104,43 @@ OpenCoach adapts training and nutrition to your athletic goal. Supported profile
 
 ### Requirements
 
-- [OpenCode CLI](https://opencode.ai/docs)
+- [Pi](https://pi.dev) CLI
+- [Bun](https://bun.sh) — runs the `opencoach` CLI scripts
 - `RAPIDAPI_KEY` — required for ExerciseDB exercise lookup ([RapidAPI](https://rapidapi.com/hub))
 
 ```bash
+cp env.example .env   # then set RAPIDAPI_KEY
 export RAPIDAPI_KEY=your_key_here
+pnpm install
 ```
 
-The Programmer subagent will refuse to generate training sessions without this key set.
+The Programmer agent refuses to generate training sessions without this key set.
 
 ### First-time setup
 
 ```bash
-npm run opencoach -- setup-profile
+pnpm opencoach setup-profile
 ```
 
 ### Weekly check-in (before every appointment)
 
 ```bash
-npm run opencoach -- checkin
+pnpm opencoach checkin
 ```
 
 ### Start a coaching session
 
 ```bash
-opencode
+pi
 > /appointment
 ```
 
 ### Other commands
 
 ```bash
-npm run opencoach -- get-metric measures .core_metrics.weight 3  # last 3 weights
-npm run opencoach -- analyze-progress
-npm run opencoach -- import-pdf <path>
+pnpm opencoach get-metric measures .core_metrics.weight 3  # last 3 weights
+pnpm opencoach analyze-progress
+pnpm opencoach import-pdf <path>
 ```
 
 ---
@@ -141,19 +149,18 @@ npm run opencoach -- import-pdf <path>
 
 A read-only viewer for your data is available at **[hnrq.github.io/OpenCoach](https://hnrq.github.io/OpenCoach)**.
 
-Built with Astro 6 + TuiCSS (retro Turbo Vision style). Displays diet plans, training sessions, and body measurements. Deployed automatically on every push to `main`.
+Built with Astro 6 + TuiCSS (retro Turbo Vision style). Displays diet plans, training sessions, and
+body measurements.
 
 See [`ui/README.md`](ui/README.md) for local development instructions.
 
 ---
 
-## Architecture
+## Architecture rules
 
-OpenCoach follows [OpenAgentsControl (OAC)](https://github.com/darrenhinde/OpenAgentsControl) conventions:
+- **Propose → Approve → Execute** at every stage gate. Silence is not approval.
+- **MVI (Minimal Viable Information)** — each agent loads only the context files it needs.
+- **Context priority**: `errors/` > `concepts/` > `guides/` > `lookup/`.
+- **Single exercise data source**: ExerciseDB API via MCP (`.pi/mcp.json`).
 
-- **Propose → Approve → Execute** at every stage gate
-- **MVI (Minimal Viable Information)** — each subagent loads only the context files it needs
-- **Context priority**: `errors/` > `concepts/` > `guides/` > `lookup/`
-- **Single exercise data source**: ExerciseDB API MCP only — no fallbacks
-
-Full architectural rules: [`.opencode/context/project/architecture.md`](.opencode/context/project/architecture.md)
+Full workflow and rules: [`AGENTS.md`](AGENTS.md)

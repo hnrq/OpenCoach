@@ -1,0 +1,80 @@
+---
+description: Run a full OpenCoach appointment — intake, analysis, diet + training plans, commit
+argument-hint: "[--measures|--plan|--import <pdf>]"
+---
+
+Run an OpenCoach appointment. Rules and delegation are in `AGENTS.md`; this is the runbook.
+
+Modes: no argument = full session; `--measures` = only update measurements;
+`--plan` = only diet/training from existing data; `--import <pdf>` = import first.
+
+## Stage 0 — Intake
+
+```bash
+ls profile.json 2>/dev/null || pnpm opencoach setup-profile
+cat profile.json
+
+ls .pi/context/coaching/athlete-notes.md 2>/dev/null || pnpm opencoach setup-notes
+cat .pi/context/coaching/athlete-notes.md
+
+ls measures/measures-$(date +%F).json 2>/dev/null || pnpm opencoach checkin
+cat analytics/wroc.json 2>/dev/null || echo "wroc.json missing"
+```
+
+- Check required fields per `.pi/context/coaching/guides/intake.md`: `core_metrics`
+  (weight/BF), `mandatory_sites` (tape), `skin_folds` (7-site). Ask for all missing fields
+  in one message.
+- Ask once: **"Any current pain, soreness, or injury I should know about? Also, any changes
+  to your food preferences or new foods you'd like to include?"** Update
+  `profile.json → injuries`; hold the rest as `preferences_delta`.
+- Resolve `sport_context` from `sport_goal` using
+  `.pi/context/coaching/lookup/sport-goals.md`. Derive `age` from `birth_date`.
+
+## Stage 1 — Confirmation
+
+Show profile, today's measurements and current WROC in a short summary. PDF given →
+`pnpm opencoach import-pdf <path>` first.
+
+## Stage 2 — Analysis (inline, no subagent)
+
+```bash
+pnpm opencoach analyze-progress
+```
+
+Present WROC (kg/week), BF% delta and phase in plain language, plus the recommendation.
+One measures file only → **BASELINE**: deltas `null`, phase `baseline`, recommend a
+goal-driven baseline cut (or maintenance). **[APPROVAL GATE]** — wait for acknowledgment.
+
+## Stage 3 — Diet + Training (parallel)
+
+Delegate both at once; they are independent:
+
+```
+subagent({ tasks: [
+  { agent: "dietitian",  task: "<WROC/BF deltas, sport_context, food preferences, gender, age, plan_rationale>" },
+  { agent: "programmer", task: "<sport_context training_focus/movement_patterns/injury_areas, training_schedule, gender, age, block_phase>" }
+] })
+```
+
+- `dietitian` → `diet/diet-YYYY-MM-DD.json`. Ingredient list in
+  `.pi/context/coaching/guides/diet-ingredient-constraints.md` is a hard constraint.
+  Output: day-type carb cycle with per-day meal breakdown and rationale.
+- `programmer` → `training/training-YYYY-MM-DD.json`. Output: every session, every
+  exercise, warmup + working sets, RPE, coaching note. Full detail is mandatory.
+
+**[APPROVAL GATE — combined]** Present both plans together. If one needs changes, re-run
+only that subagent.
+
+## Stage 4 — Commit
+
+Write `appointments/appointment-YYYY-MM-DD.json` from this conversation (field list:
+`AGENTS.md` § Appointment artifact), then:
+
+```bash
+pnpm opencoach save-session all --date $(date +%F)
+pnpm opencoach new-session appointment --date $(date +%F)
+pnpm opencoach save-session appointment --date $(date +%F)
+pnpm opencoach commit-session --date $(date +%F)
+git commit -m "session: $(date +%F)"
+pnpm opencoach update-profile-from-appointment --date $(date +%F) --apply
+```

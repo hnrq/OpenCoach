@@ -4,7 +4,7 @@
  * IMPORTANT: After any change to this file, regenerate schema docs for AI agents:
  *   cd packages/schemas && npm run gen:schema-docs
  *
- * This keeps .opencode/context/coaching/schemas/ in sync with the Zod definitions.
+ * This keeps .pi/context/coaching/schemas/ in sync with the Zod definitions.
  */
 
 import { z } from "zod";
