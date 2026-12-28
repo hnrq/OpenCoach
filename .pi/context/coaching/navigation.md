@@ -21,7 +21,6 @@ coaching/                              # shared methodology — same for every a
 ├── lookup/
 │   ├── sport-goals.md               # sport_context per sport goal
 │   ├── wger-exercises.json          # Cached wger exercise index (name → id + equipment)
-│   ├── wger-aliases.json            # Approved plan-name → wger exercise id
 │   └── wger-ingredients.json        # Approved food-name → wger ingredient id
 ├── schemas/                         # Generated: npm run gen:schema-docs
 │   ├── diet-schema.md

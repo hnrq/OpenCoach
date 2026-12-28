@@ -57,9 +57,6 @@ function missingExerciseIdProblems(data: unknown): string[] {
 			: [];
 	for (const session of sessions as any[]) {
 		const missing = [...collect(session?.exercises)];
-		if (session?.alternating_weeks && typeof session.alternating_weeks === "object") {
-			for (const week of Object.values(session.alternating_weeks) as any[]) missing.push(...collect(week?.exercises));
-		}
 		if (missing.length > 0) problems.push(`${session?.day ?? "?"}: ${missing.join(", ")}`);
 	}
 	return problems;

@@ -22,13 +22,11 @@ import { token } from "./wger-client.ts";
 
 const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
 const CACHE_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-exercises.json");
-const ALIAS_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-aliases.json");
 const TTL_DAYS = 30;
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const refresh = args.includes("--refresh");
-const candidates = args.includes("--candidates");
 const dateIdx = args.indexOf("--date");
 const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateIdx + 1];
 
@@ -87,33 +85,19 @@ const EQUIPMENT_PREFIXES = [
   "kettlebell", "plate", "trap bar", "medicine ball", "swiss ball", "resistance band", "rope",
 ];
 
-/** plan name → wger id, approved by a human. Beats any fuzzy match. */
-function loadAliases(): Record<string, number> {
-  if (!fs.existsSync(ALIAS_PATH)) return {};
-  const raw = JSON.parse(fs.readFileSync(ALIAS_PATH, "utf8"));
-  const map: Record<string, number> = {};
-  for (const [name, id] of Object.entries(raw)) {
-    if (typeof id === "number") map[norm(name)] = id;
-  }
-  return map;
-}
-
 /**
  * Resolve a plan exercise to a wger exercise id without guessing.
- * 1. approved alias file
- * 2. explicit `wger_id` in the plan
- * 3. exact (any language)
- * 4. equipment prefix stripped, but only if wger's own equipment agrees
+ * 1. explicit `wger_id` in the plan (the normal path — the draft comes from wger or wger-pull)
+ * 2. exact name match against the wger catalogue (legacy plans without wger_id)
+ * 3. equipment prefix stripped, but only if wger's own equipment agrees
  */
 function resolve(
   exercise: any,
-  index: Index,
-  aliases: Record<string, number>,
+  index: Index | null,
 ): { id: number; how: string } | null {
-  const name = norm(exercise.name ?? "");
-  const alias = aliases[name];
-  if (alias) return { id: alias, how: "alias" };
   if (typeof exercise.wger_id === "number") return { id: exercise.wger_id, how: "explicit wger_id" };
+  if (!index) return null;
+  const name = norm(exercise.name ?? "");
   const exact = index.byName[name];
   if (exact) return { id: exact.id, how: "exact" };
   const prefix = EQUIPMENT_PREFIXES.find((eq) => name.startsWith(`${eq} `));
@@ -124,17 +108,6 @@ function resolve(
     return { id: candidate.id, how: `equipment-verified (${prefix})` };
   }
   return null;
-}
-
-/** Up to three catalogue names containing every movement token, for the alias file. */
-function suggest(name: string, index: Index): string[] {
-  const tokens = norm(name)
-    .split(" ")
-    .filter((t) => t.length > 2 && !EQUIPMENT_PREFIXES.includes(t));
-  return Object.entries(index.byName)
-    .filter(([candidate]) => tokens.every((t) => candidate.includes(t)))
-    .slice(0, 3)
-    .map(([candidate, hit]) => `#${hit.id} ${candidate}${hit.equipment.length ? ` [${hit.equipment.join(",")}]` : ""}`);
 }
 
 const toNumber = (value: unknown): number | null => {
@@ -178,9 +151,20 @@ async function main() {
     console.error("Plan has no sessions with exercises — nothing to push.");
     process.exit(1);
   }
+  // wger caps day names at 20 chars — fail loudly rather than silently truncating the label.
+  const longLabels = sessions.filter((s: any) => String(s.day ?? "").length > 20);
+  if (longLabels.length > 0) {
+    console.error(
+      `Day label longer than 20 chars (wger limit): ${longLabels.map((s: any) => `"${s.day}"`).join(", ")}`,
+    );
+    process.exit(1);
+  }
 
-  const index = await exerciseIndex();
-  const aliases = loadAliases();
+  // Only load the wger exercise index when some exercise has no wger_id to match from.
+  const needsIndex = sessions.some((s: any) =>
+    (s.exercises ?? []).some((e: any) => typeof e.wger_id !== "number"),
+  );
+  const index = needsIndex ? await exerciseIndex() : null;
   const unmatched = new Set<string>();
   const resolutions = new Map<string, { id: number; how: string }>();
   let matched = 0;
@@ -188,7 +172,7 @@ async function main() {
   for (const session of sessions) {
     for (const exercise of session.exercises ?? []) {
       total++;
-      const hit = resolve(exercise, index, aliases);
+      const hit = resolve(exercise, index);
       if (hit) {
         matched++;
         resolutions.set(exercise.name, hit);
@@ -200,14 +184,9 @@ async function main() {
   if (emptySessions > 0) console.log(`  skipped ${emptySessions} empty session(s)`);
   console.log(`  sessions: ${sessions.length} · exercises: ${total} · matched: ${matched} · unmatched: ${unmatched.size}`);
   for (const [name, hit] of resolutions) console.log(`  match: ${name} → #${hit.id} (${hit.how})`);
-  for (const name of [...unmatched].sort()) {
-    console.log(`  UNMATCHED: ${name}`);
-    if (candidates)
-      for (const option of suggest(name, index)) console.log(`      candidate: ${option}`);
-  }
+  for (const name of [...unmatched].sort()) console.log(`  UNMATCHED: ${name}`);
   if (!apply) {
-    console.log("\nNothing written. Add approved ids to .pi/context/coaching/lookup/wger-aliases.json,");
-    console.log("then re-run with --apply to create the routine in wger.");
+    console.log("\nNothing written. Re-run with --apply to create the routine in wger.");
     return;
   }
 
@@ -239,11 +218,21 @@ async function main() {
   });
   console.log(`  routine #${routine.id} created (${date} → ${endDate})`);
 
+  // exercise name → wger slot-entry id, for the progression rules below
+  const entryIds = new Map<string, number>();
+  const ruleFieldEndpoint: Record<string, string> = {
+    weight: "weight-config",
+    repetitions: "repetitions-config",
+    sets: "sets-config",
+    rir: "rir-config",
+    rest: "rest-config",
+  };
+
   for (const [dayOrder, session] of sessions.entries()) {
     const day = await api("POST", "day/", {
       routine: routine.id,
       order: dayOrder + 1,
-      name: String(session.day ?? `day ${dayOrder + 1}`).slice(0, 20),
+      name: String(session.day ?? `day ${dayOrder + 1}`),
       description: [session.focus, session.scheduling_note].filter(Boolean).join(" — ").slice(0, 1000),
       is_rest: session.is_rest === true,
       // The routine is not tied to weekdays: a day stays active until a session is logged.
@@ -252,7 +241,7 @@ async function main() {
     const entries = session.exercises ?? [];
     let created = 0;
     for (const [order, exercise] of entries.entries()) {
-      const exerciseId = resolve(exercise, index, aliases)?.id;
+      const exerciseId = resolutions.get(exercise.name)?.id;
       if (!exerciseId) continue;
       created++;
       const warmup = (exercise.warmup_sets ?? [])
@@ -290,9 +279,35 @@ async function main() {
         await api("POST", "rest-config/", { slot_entry: entry.id, iteration: 1, value: Math.min(exercise.rest_s, 1800) });
       if (typeof exercise.weight_kg === "number")
         await api("POST", "weight-config/", { slot_entry: entry.id, iteration: 1, value: exercise.weight_kg });
+      entryIds.set(exercise.name, entry.id);
     }
     console.log(`  day "${day.name}" #${day.id} with ${created}/${entries.length} exercises`);
   }
+
+  // wger progression rules: one config row per (slot entry, iteration, field).
+  const rules: any[] = plan.progression?.rules ?? [];
+  let rulesPushed = 0;
+  for (const rule of rules) {
+    const endpoint = ruleFieldEndpoint[rule.field];
+    if (!endpoint) continue;
+    const targets = rule.exercise
+      ? [[rule.exercise, entryIds.get(rule.exercise)]]
+      : [...entryIds.entries()];
+    for (const [, entryId] of targets) {
+      if (!entryId) continue;
+      await api("POST", `${endpoint}/`, {
+        slot_entry: entryId,
+        iteration: rule.iteration,
+        value: rule.value,
+        operation: rule.operation ?? "r",
+        step: rule.step ?? (rule.operation && rule.operation !== "r" ? "abs" : "na"),
+        repeat: rule.repeat === true,
+        ...(rule.requirements ? { requirements: rule.requirements } : {}),
+      });
+      rulesPushed++;
+    }
+  }
+  if (rulesPushed > 0) console.log(`  ${rulesPushed} progression rule(s) applied`);
 
   fs.unlinkSync(file);
   console.log(`\nRoutine #${routine.id} pushed (draft removed). Open ${WGER_URL}/en/routine/${routine.id}/view`);

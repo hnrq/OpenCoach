@@ -61,7 +61,7 @@ case $COMMAND in
     bun run "$SCRIPTS_DIR/coach-checkin.ts" "$@"
     ;;
   wger-push)
-    # Usage: opencoach wger-push [--date YYYY-MM-DD] [--apply] [--candidates] [--refresh]
+    # Usage: opencoach wger-push [--date YYYY-MM-DD] [--apply] [--refresh]
     bun run "$SCRIPTS_DIR/coach-wger-push.ts" "$@"
     ;;
   wger-push-diet)

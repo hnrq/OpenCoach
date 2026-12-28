@@ -106,12 +106,23 @@ async function main() {
     process.exit(1);
   }
   const infoCache = new Map<number, any>();
-  const getInfo = async (id: number) => {
-    if (!infoCache.has(id)) infoCache.set(id, await api("GET", `exerciseinfo/${id}/`));
-    return infoCache.get(id);
-  };
+  // One request for every exercise in the routine (wger filters exerciseinfo by id__in).
+  const allIds = [
+    ...new Set<number>(
+      days.flatMap((d: any) =>
+        (d.slots ?? []).flatMap((s: any) => (s.entries ?? []).map((e: any) => Number(e.exercise))),
+      ),
+    ),
+  ].filter((n) => Number.isFinite(n));
+  if (allIds.length > 0) {
+    for (const info of await fetchAll(`exerciseinfo/?id__in=${allIds.join(",")}`)) {
+      infoCache.set(info.id, info);
+    }
+  }
+  const getInfo = async (id: number) => infoCache.get(id) ?? null;
 
   const sessions: any[] = [];
+  const progressionRules: any[] = [];
   let totalExercises = 0;
   for (const day of days) {
     const slots = [...(day.slots ?? [])].sort((a: any, b: any) => a.order - b.order);
@@ -169,6 +180,31 @@ async function main() {
           ...(weightCfg && weightCfg.value !== null ? { weight_kg: Number(weightCfg.value) } : {}),
         };
         if (comment.warmup?.length) ex.warmup_sets = comment.warmup;
+
+        // Progression rules live in configs with iteration > 1.
+        const ruleFields: [string, any[] | undefined][] = [
+          ["weight", entry.weight_configs],
+          ["repetitions", entry.repetitions_configs],
+          ["sets", entry.set_nr_configs],
+          ["rir", entry.rir_configs],
+          ["rest", entry.rest_configs],
+        ];
+        for (const [field, configs] of ruleFields) {
+          for (const cfg of configs ?? []) {
+            if (Number(cfg.iteration) <= 1) continue;
+            progressionRules.push({
+              exercise: ex.name,
+              field,
+              iteration: Number(cfg.iteration),
+              operation: cfg.operation ?? "r",
+              value: Number(cfg.value),
+              ...(cfg.step && cfg.step !== "na" ? { step: cfg.step } : {}),
+              ...(cfg.repeat ? { repeat: true } : {}),
+              ...(cfg.requirements ? { requirements: cfg.requirements } : {}),
+            });
+          }
+        }
+
         for (const k of ["bodyPart", "equipment", "target", "sets", "reps", "rpe", "note"]) {
           if (ex[k] === undefined || ex[k] === "") delete ex[k];
         }
@@ -183,7 +219,8 @@ async function main() {
     // wger-push writes "focus — note"; a routine pushed from a bad pull can repeat it
     if (note === focus || note.startsWith(`${focus} — `)) note = note.slice(focus.length).replace(/^ — /, "").trim();
     sessions.push({
-      day: focus,
+      // the wger day name is the label; description carries the focus + scheduling note
+      day: String(day.name ?? "").trim() || focus,
       focus,
       ...(note ? { scheduling_note: note } : {}),
       ...(day.is_rest ? { is_rest: true } : {}),
@@ -195,6 +232,7 @@ async function main() {
     athlete: profile.name ?? athlete.slug,
     date,
     methodology: "Michaels",
+    ...(progressionRules.length ? { progression: { rules: progressionRules } } : {}),
     sessions,
   };
 

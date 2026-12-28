@@ -108,6 +108,18 @@ export const DayType = z.object({
 		.describe("Meal templates with title, timing, and ingredients in grams. New plans: use MealTemplate objects. Legacy: plain strings accepted."),
 });
 
+export const ProgressionRule = z.object({
+	exercise: z.string().optional().describe("Exercise name this rule applies to; omit to apply it to every exercise in the plan"),
+	field: z.enum(["weight", "repetitions", "sets", "rir", "rest"]).describe("wger config field the rule adjusts"),
+	iteration: z.number().int().min(2).describe("wger iteration the rule starts at (iteration 1 is the base prescription)"),
+	operation: z.enum(["r", "+", "-"]).default("r").describe("r = replace the value, + / - = add / subtract"),
+	value: z.number().describe("new value for r, or the amount added/subtracted for + / -"),
+	step: z.enum(["na", "abs", "percent"]).optional().describe("how a +/- value is applied: abs (default for +/-) or percent of the previous value"),
+	repeat: z.boolean().optional().describe("keep applying the rule on every following iteration until another rule takes over"),
+	requirements: z.record(z.string(), z.unknown()).optional()
+		.describe("condition on the previous iteration's logs, e.g. { rules: ['max_repetitions'], all_sets: true } for double progression"),
+});
+
 export const Session = z.object({
 	id: z.string().optional().describe("Optional identifier for the session"),
 	day: z.string().max(20).describe("Session label, used as the wger day name, e.g. 'Pull A', 'Lower A'. wger caps day names at 20 chars"),
@@ -117,16 +129,6 @@ export const Session = z.object({
 	is_rest: z.boolean().optional().describe("wger rest day — occupies a slot in the sequence and has no exercises"),
 	exercises: z.array(Exercise).optional()
 		.describe("Working exercises from wger's catalogue. Order: compound lifts first, accessories after."),
-	alternating_weeks: z
-		.record(
-			z.string(),
-			z.object({
-				label: z.string().optional().describe("Week label, e.g. 'Week A' or 'Week B'"),
-				exercises: z.array(Exercise).optional(),
-			}),
-		)
-		.optional()
-		.describe("Use for A/B week alternating programmes. Keys: 'weekA', 'weekB'"),
 });
 
 // Legacy circuit schema
@@ -186,8 +188,16 @@ export const TrainingSchema = z
 		sport_context: SportContext.optional().describe("Passed in by Head Coach — do not derive independently"),
 		constraints: z.record(z.string(), z.unknown()).optional()
 			.describe("From profile.json: no_jumping, gym_only, etc. Copy verbatim from profile."),
-		progression: z.record(z.string(), z.unknown()).optional()
-			.describe("RPE-based progression rules: rpe_targets (main_lifts, accessories) and advancement rule string"),
+		progression: z
+			.object({
+				rpe_targets: z.record(z.string(), z.string()).optional()
+					.describe("RPE targets per exercise class, e.g. { main_lifts: '7-8', accessories: '7-8' }"),
+				rule: z.string().optional().describe("Progression rule in plain language — informational; wger is driven by rules[]"),
+				rules: z.array(ProgressionRule).optional()
+					.describe("wger progression rules — pushed as iteration configs so wger computes the load/reps progression itself"),
+			})
+			.passthrough()
+			.optional(),
 		warmup_template: z.record(z.string(), z.unknown()).optional()
 			.describe("General warmup structure: optional cardio, mobility drills, ramp sets for first lift"),
 		// New schema: sessions[]

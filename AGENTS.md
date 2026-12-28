@@ -137,7 +137,7 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - **Delivery**: `wger-push --date <date> --apply` (training) and `wger-push-diet --date <date>
   --apply` read the draft from `athletes/<slug>/.drafts/`, push it and delete the draft. Both are dry runs by
   default. Unrecognised exercise/food names are reported, never guessed — approve them in
-  `.pi/context/coaching/lookup/wger-aliases.json` and `wger-ingredients.json`.
+  `wger-ingredients.json`.
 - **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance. Token comes from
   `~/.config/opencoach/wger.token` (the athlete's account — wger's API is strictly scoped to the
   token owner); `MCP_TOOLS` narrows its 88 tools to the coach set. The `coach` account is a

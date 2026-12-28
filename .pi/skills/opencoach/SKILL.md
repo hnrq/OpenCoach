@@ -27,7 +27,7 @@ Coordinate the OpenCoach lifecycle:
 - `save-session training ... --allow-missing-exercise-ids`: Skip the wger `wger_id` check (legacy drafts only).
 - `commit-session --date YYYY-MM-DD`: Stage appointment + profile + analytics + athlete notes; refuse unrelated changes.
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
-- `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push `athletes/<slug>/.drafts/training-<date>.json` into wger as a routine day-by-day (empty sessions skipped; warmup sets go into the slot comment). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/athletes/<slug>.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
+- `wger-push [--date] [--apply] [--refresh]`: Push `athletes/<slug>/.drafts/training-<date>.json` into wger as a routine day-by-day (empty non-rest sessions skipped; exercises resolve by `wger_id`). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/athletes/<slug>.token`).
 - `wger-push-diet [--date] [--apply]`: Push `athletes/<slug>/.drafts/diet-<date>.json` as one wger nutrition plan per `day_types` entry (goals from `total_targets`, meals from `meal_templates`, ingredients from `wger-ingredients.json`). `--apply` removes the draft.
 - `wger-pull [--routine <id>] [--date] [--out]`: Pull a wger routine back into `athletes/<slug>/.drafts/training-<date>.json` — every exercise carries its `wger_id` (inverse of `wger-push`).
 - `wger-pull-diet [--date] [--out]`: Pull wger nutrition plans back into `athletes/<slug>/.drafts/diet-<date>.json` (inverse of `wger-push-diet`).
