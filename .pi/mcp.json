@@ -14,9 +14,17 @@
       },
       "description": "ExerciseDB API - exercise catalogue with videos and images, searchable by body part, equipment and target muscle"
     },
-    "linear": {
-      "url": "https://mcp.linear.app/mcp",
-      "enabled": false
-    }
+    "wger": {
+      "command": "~/.local/bin/uvx",
+      "args": ["wger-mcp", "--transport", "stdio"],
+      "env": {
+        "WGER_BASE_URL": "http://192.168.15.8:8000",
+        "WGER_API_KEY": "!cat /home/dalborga/.config/opencoach/wger.token",
+        "MCP_TOOLS": "routines,workout_logs,workout_sessions,exercises,analytics"
+      },
+      "exposure": "deferred",
+      "description": "wger - self-hosted training front-end: routines pushed by OpenCoach, logged workouts, exercise catalogue"
+    },
+    "linear": { "url": "https://mcp.linear.app/mcp", "enabled": false }
   }
 }

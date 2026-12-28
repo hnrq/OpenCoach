@@ -106,6 +106,13 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
   Every exercise records the `exerciseId` it returned — `save-session` rejects training files
   whose exercises lack one (`--allow-missing-exercise-ids` only for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
+- **Optional delivery**: `pnpm opencoach wger-push --date <date>` pushes the approved plan to the
+  self-hosted wger instance (dry run by default, `--apply` writes; empty sessions are skipped).
+  Unrecognised exercise names are reported, never guessed — approve them in
+  `.pi/context/coaching/lookup/wger-aliases.json`.
+- **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance for logged workouts and
+  exercises. Token comes from `~/.config/opencoach/wger.token`; `MCP_TOOLS` narrows its 88 tools to
+  the coach set. Push writes through the CLI, read back through the MCP.
 
 ## Tooling: context-mode and graphify
 

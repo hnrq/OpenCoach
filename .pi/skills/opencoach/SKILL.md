@@ -25,6 +25,7 @@ Coordinate the OpenCoach lifecycle:
 - `commit-session --date YYYY-MM-DD`: Stage only allowed session files; refuse unrelated changes.
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
 - `query "<sql>"`: Ad-hoc SQL over every session file (table `sessions(type, date, doc)`, `doc` is the file's JSON). Runs on the DuckDB CLI — install it from https://duckdb.org/docs/installation or set `DUCKDB_BIN`.
+- `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push a training plan into the self-hosted wger instance as a routine day-by-day (empty sessions skipped). Dry run by default; `--apply` writes. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/wger.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
 
 ```bash
 pnpm opencoach query "select date, json_extract(doc,'\$.core_metrics.weight') kg from sessions where type='measures' order by date"
@@ -74,6 +75,7 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── coach-update-profile.ts               # Apply appointment deltas to profile.json
     ├── coach-analyze-progress.ts             # WROC data analysis
     ├── coach-query.ts                        # Ad-hoc SQL over all session files (DuckDB)
+    ├── coach-wger-push.ts                    # Push a training plan to wger as a routine
     ├── coach-get-metric.ts                   # Fast metric extraction
     ├── coach-checkin.ts                      # Interactive check-in
     ├── coach-setup-profile.ts                # Profile initialization

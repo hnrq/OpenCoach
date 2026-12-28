@@ -27,3 +27,6 @@ Thumbs.db
 *.swo
 *~
 .idea/
+
+# regenerable wger exercise catalogue cache (30-day TTL, rebuilt by opencoach wger-push)
+.pi/context/coaching/lookup/wger-exercises.json

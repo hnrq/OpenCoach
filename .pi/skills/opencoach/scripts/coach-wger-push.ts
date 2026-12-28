@@ -1,0 +1,268 @@
+import * as fs from "fs";
+import * as path from "path";
+
+/**
+ * OpenCoach: coach-wger-push.ts
+ * Pushes a training/<date>.json plan into a self-hosted wger instance as a routine.
+ *
+ * Usage: coach-wger-push [--date YYYY-MM-DD] [--apply] [--refresh]
+ *   default: dry run — matches exercises and prints what would be created
+ *   --apply      actually create routine / days / slots / slot entries
+ *   --refresh    ignore the cached wger exercise index and refetch it
+ *
+ * Env: WGER_URL (default http://192.168.15.8:8000), WGER_TOKEN
+ *      (fallback: ~/.config/opencoach/wger.token)
+ *
+ * Exercise names are matched case-insensitively against wger's exercise
+ * translations. No match → reported, never invented: wger's catalogue is
+ * multilingual and a guessed id would silently prescribe the wrong lift.
+ */
+
+const WGER_URL = (process.env.WGER_URL ?? "http://192.168.15.8:8000").replace(/\/+$/, "");
+const CACHE_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-exercises.json");
+const ALIAS_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-aliases.json");
+const TTL_DAYS = 30;
+
+const args = process.argv.slice(2);
+const apply = args.includes("--apply");
+const refresh = args.includes("--refresh");
+const candidates = args.includes("--candidates");
+const dateIdx = args.indexOf("--date");
+const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateIdx + 1];
+
+if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  console.error("Error: --date requires YYYY-MM-DD");
+  process.exit(1);
+}
+
+function token(): string {
+  if (process.env.WGER_TOKEN) return process.env.WGER_TOKEN.trim();
+  const file = path.join(process.env.HOME ?? "", ".config", "opencoach", "wger.token");
+  if (fs.existsSync(file)) return fs.readFileSync(file, "utf8").trim();
+  console.error(`Missing WGER_TOKEN env var (or ${file}).`);
+  console.error(`Get it from the wger host, e.g.:  ssh root@<host> cat /opt/wger/.api-token`);
+  process.exit(1);
+}
+
+const AUTH = { Authorization: `Token ${token()}`, "Content-Type": "application/json" };
+
+async function api(method: string, endpoint: string, body?: unknown): Promise<any> {
+  const res = await fetch(`${WGER_URL}/api/v2/${endpoint}`, {
+    method,
+    headers: AUTH,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const text = await res.text();
+  if (!res.ok) throw new Error(`${method} ${endpoint} → ${res.status} ${text.slice(0, 300)}`);
+  return text ? JSON.parse(text) : null;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+/** name(lowercase) → {id, equipment}, from wger's exercises (all translations). */
+type Index = { byName: Record<string, { id: number; equipment: string[] }> };
+
+async function exerciseIndex(): Promise<Index> {
+  if (!refresh && fs.existsSync(CACHE_PATH)) {
+    const age = Date.now() - fs.statSync(CACHE_PATH).mtimeMs;
+    if (age < TTL_DAYS * 86_400_000) return JSON.parse(fs.readFileSync(CACHE_PATH, "utf8"));
+  }
+  const byName: Index["byName"] = {};
+  let url: string | null = `${WGER_URL}/api/v2/exerciseinfo/?limit=200`;
+  while (url) {
+    const res = await fetch(url, { headers: AUTH });
+    if (!res.ok) throw new Error(`GET exerciseinfo → ${res.status}`);
+    const page: any = await res.json();
+    for (const row of page.results ?? []) {
+      if (typeof row.id !== "number") continue;
+      const equipment = (row.equipment ?? []).map((e: any) => norm(e.name ?? ""));
+      for (const translation of row.translations ?? []) {
+        if (typeof translation.name !== "string") continue;
+        byName[norm(translation.name)] ??= { id: row.id, equipment };
+      }
+    }
+    url = page.next;
+  }
+  const index: Index = { byName };
+  fs.mkdirSync(path.dirname(CACHE_PATH), { recursive: true });
+  fs.writeFileSync(CACHE_PATH, JSON.stringify({ fetchedAt: new Date().toISOString(), ...index }, null, 1));
+  return index;
+}
+
+const EQUIPMENT_PREFIXES = [
+  "barbell", "dumbbell", "cable", "smith machine", "ez bar", "lever", "machine", "band",
+  "kettlebell", "plate", "trap bar", "medicine ball", "swiss ball", "resistance band", "rope",
+];
+
+/** plan name → wger id, approved by a human. Beats any fuzzy match. */
+function loadAliases(): Record<string, number> {
+  if (!fs.existsSync(ALIAS_PATH)) return {};
+  const raw = JSON.parse(fs.readFileSync(ALIAS_PATH, "utf8"));
+  const map: Record<string, number> = {};
+  for (const [name, id] of Object.entries(raw)) {
+    if (typeof id === "number") map[norm(name)] = id;
+  }
+  return map;
+}
+
+/**
+ * Resolve a plan exercise to a wger exercise id without guessing.
+ * 1. approved alias file
+ * 2. explicit `wger_id` in the plan
+ * 3. exact (any language)
+ * 4. equipment prefix stripped, but only if wger's own equipment agrees
+ */
+function resolve(
+  exercise: any,
+  index: Index,
+  aliases: Record<string, number>,
+): { id: number; how: string } | null {
+  const name = norm(exercise.name ?? "");
+  const alias = aliases[name];
+  if (alias) return { id: alias, how: "alias" };
+  if (typeof exercise.wger_id === "number") return { id: exercise.wger_id, how: "explicit wger_id" };
+  const exact = index.byName[name];
+  if (exact) return { id: exact.id, how: "exact" };
+  const prefix = EQUIPMENT_PREFIXES.find((eq) => name.startsWith(`${eq} `));
+  if (!prefix) return null;
+  const candidate = index.byName[name.slice(prefix.length + 1)];
+  if (!candidate) return null;
+  if (candidate.equipment.length === 0 || candidate.equipment.includes(prefix)) {
+    return { id: candidate.id, how: `equipment-verified (${prefix})` };
+  }
+  return null;
+}
+
+/** Up to three catalogue names containing every movement token, for the alias file. */
+function suggest(name: string, index: Index): string[] {
+  const tokens = norm(name)
+    .split(" ")
+    .filter((t) => t.length > 2 && !EQUIPMENT_PREFIXES.includes(t));
+  return Object.entries(index.byName)
+    .filter(([candidate]) => tokens.every((t) => candidate.includes(t)))
+    .slice(0, 3)
+    .map(([candidate, hit]) => `#${hit.id} ${candidate}${hit.equipment.length ? ` [${hit.equipment.join(",")}]` : ""}`);
+}
+
+const toNumber = (value: unknown): number | null => {
+  if (typeof value === "number") return value;
+  if (typeof value !== "string") return null;
+  const match = value.match(/\d+(?:[.,]\d+)?/);
+  return match ? Number(match[0].replace(",", ".")) : null;
+};
+
+async function main() {
+  const file = path.join(process.cwd(), "training", `training-${date}.json`);
+  if (!fs.existsSync(file)) {
+    console.error(`No training plan for ${date}: ${file} does not exist.`);
+    process.exit(1);
+  }
+  const plan = JSON.parse(fs.readFileSync(file, "utf8"));
+  const allSessions: any[] = plan.sessions ?? [];
+  // Empty sessions (no exercises) are not pushed: wger renders them as empty days.
+  const sessions = allSessions.filter((s) => (s.exercises ?? []).length > 0);
+  const emptySessions = allSessions.length - sessions.length;
+  if (sessions.length === 0) {
+    console.error("Plan has no sessions with exercises — nothing to push.");
+    process.exit(1);
+  }
+
+  const index = await exerciseIndex();
+  const aliases = loadAliases();
+  const unmatched = new Set<string>();
+  const resolutions = new Map<string, { id: number; how: string }>();
+  let matched = 0;
+  let total = 0;
+  for (const session of sessions) {
+    for (const exercise of session.exercises ?? []) {
+      total++;
+      const hit = resolve(exercise, index, aliases);
+      if (hit) {
+        matched++;
+        resolutions.set(exercise.name, hit);
+      } else unmatched.add(exercise.name);
+    }
+  }
+
+  console.log(`${apply ? "PUSH" : "DRY RUN"} ${date} → ${WGER_URL}`);
+  if (emptySessions > 0) console.log(`  skipped ${emptySessions} empty session(s)`);
+  console.log(`  sessions: ${sessions.length} · exercises: ${total} · matched: ${matched} · unmatched: ${unmatched.size}`);
+  for (const [name, hit] of resolutions) console.log(`  match: ${name} → #${hit.id} (${hit.how})`);
+  for (const name of [...unmatched].sort()) {
+    console.log(`  UNMATCHED: ${name}`);
+    if (candidates)
+      for (const option of suggest(name, index)) console.log(`      candidate: ${option}`);
+  }
+  if (!apply) {
+    console.log("\nNothing written. Add approved ids to .pi/context/coaching/lookup/wger-aliases.json,");
+    console.log("then re-run with --apply to create the routine in wger.");
+    return;
+  }
+
+  const routineName = `OpenCoach ${date}`;
+  // Re-push replaces the previous push for that date instead of duplicating it.
+  const existing = await api("GET", `routine/?name=${encodeURIComponent(routineName)}`);
+  for (const old of existing.results ?? []) {
+    if (old.name === routineName) {
+      await api("DELETE", `routine/${old.id}/`);
+      console.log(`  replaced previous routine #${old.id}`);
+    }
+  }
+
+  const routine = await api("POST", "routine/", {
+    name: routineName,
+    description: `Pushed from training-${date}.json (${plan.sport_context?.sport ?? "training"})`,
+    start: date,
+    end: date,
+    is_template: false,
+    is_public: false,
+  });
+  console.log(`  routine #${routine.id} created`);
+
+  for (const [dayOrder, session] of sessions.entries()) {
+    const day = await api("POST", "day/", {
+      routine: routine.id,
+      order: dayOrder + 1,
+      name: String(session.day ?? `day ${dayOrder + 1}`).slice(0, 20),
+      description: [session.focus, session.scheduling_note].filter(Boolean).join(" — ").slice(0, 200),
+    });
+    const entries = session.exercises ?? [];
+    let created = 0;
+    for (const [order, exercise] of entries.entries()) {
+      const exerciseId = resolve(exercise, index, aliases)?.id;
+      if (!exerciseId) continue;
+      created++;
+      const slot = await api("POST", "slot/", { day: day.id, order: order + 1 });
+      const comment = [
+        exercise.name,
+        exercise.reps !== undefined ? `reps ${exercise.reps}` : "",
+        exercise.rpe !== undefined ? `RPE ${exercise.rpe}` : "",
+        exercise.note ?? "",
+      ]
+        .filter(Boolean)
+        .join(" · ")
+        .slice(0, 100);
+      const entry = await api("POST", "slot-entry/", {
+        slot: slot.id,
+        exercise: exerciseId,
+        order: 1,
+        type: "normal",
+        comment,
+      });
+      const sets = toNumber(exercise.sets);
+      if (sets) await api("POST", "sets-config/", { slot_entry: entry.id, iteration: 1, value: sets });
+      const reps = toNumber(exercise.reps);
+      if (reps) await api("POST", "repetitions-config/", { slot_entry: entry.id, iteration: 1, value: reps });
+      const rpe = toNumber(exercise.rpe);
+      if (rpe && rpe <= 10) await api("POST", "rir-config/", { slot_entry: entry.id, iteration: 1, value: 10 - rpe });
+    }
+    console.log(`  day "${day.name}" #${day.id} with ${created}/${entries.length} exercises`);
+  }
+
+  console.log(`\nRoutine #${routine.id} pushed. Open ${WGER_URL}/en/routine/${routine.id}/view`);
+}
+
+main().catch((err) => {
+  console.error(`Fatal: ${err.message}`);
+  process.exit(1);
+});
