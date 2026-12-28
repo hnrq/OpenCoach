@@ -8,7 +8,7 @@
 
 ## Rule
 
-Before writing any meal plan, load `.pi/context/coaching/athlete-notes.md` → **Food Preferences** section. Every meal in every day type must be buildable from the primary list there. Secondary ingredients are only allowed if:
+Before writing any meal plan, load `athletes/<slug>/athlete-notes.md` → **Food Preferences** section. Every meal in every day type must be buildable from the primary list there. Secondary ingredients are only allowed if:
 1. The macro target cannot be hit with primary ingredients alone, AND
 2. The ingredient is nutritionally equivalent or simpler (e.g., swap chicken for turkey — not salmon or smoked meats without explicit approval)
 

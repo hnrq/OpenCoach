@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { execSync } from 'child_process';
+import { athletePaths, rel } from './athlete.ts';
 
 /**
  * OpenCoach: coach-commit-session.ts
@@ -24,7 +25,7 @@ run  git commit -m "..."  after reviewing the staged set.
 
 Allowed files:
   appointments/appointment-<date>.json  (if it exists)
-  analytics/wroc.json
+  athletes/<slug>/analytics/wroc.json
   profile.json
 
 Options:
@@ -106,14 +107,15 @@ function main() {
 
   // Build the allowed set (normalised to forward slashes for comparison)
   const root = process.cwd();
+  const athleteBase = rel(athletePaths().dir);
   const allowedSet: string[] = [
-    `analytics/wroc.json`,
-    `profile.json`,
-    `.pi/context/coaching/athlete-notes.md`,
+    `${athleteBase}/analytics/wroc.json`,
+    `${athleteBase}/profile.json`,
+    `${athleteBase}/athlete-notes.md`,
   ];
 
   // Include appointment file only if it exists
-  const apptPath = `appointments/appointment-${date}.json`;
+  const apptPath = `${athleteBase}/appointments/appointment-${date}.json`;
   if (fs.existsSync(path.join(root, apptPath))) {
     allowedSet.push(apptPath);
   }

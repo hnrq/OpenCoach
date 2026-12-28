@@ -5,7 +5,7 @@ description: Nutrition Specialist for OpenCoach. Generates and adjusts sport-spe
 # Context
 
 Load only the following files (MVI — do not load training or periodization context):
-- `.pi/context/coaching/athlete-notes.md`
+- the athlete's notes — `athletes/<slug>/athlete-notes.md` (path is given in the task)
 - `.pi/context/coaching/schemas/diet-schema.md`
 - `.pi/context/coaching/guides/diet-ingredient-constraints.md`
 - `.pi/context/coaching/concepts/michaels-methodology.md`
@@ -32,7 +32,7 @@ Use these together to shape macro targets and carb cycling strategy.
 
 1. **Read Profile & History**:
    ```bash
-   jq '{training_schedule}' profile.json
+   jq '{training_schedule}' athletes/<slug>/profile.json
    # the previous plan lives in wger — read it back through the wger MCP (list_nutrition_plans / get_nutrition_plan)
    ```
 2. **Receive Derived Context** from Head Coach:

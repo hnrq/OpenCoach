@@ -7,6 +7,10 @@ description: The OpenCoach data CLI. Use for any OpenCoach session data work —
 
 > **Purpose**: Manage anthropometrics, nutrition, and training plans using "Michaels" methodology.
 
+Each athlete has a directory `athletes/<slug>/` (profile, notes, appointments, analytics, drafts).
+Commands act on one athlete: `opencoach --athlete <slug> <command>`. With a single directory under
+`athletes/` that athlete is the default.
+
 ## What I Do
 
 Coordinate the OpenCoach lifecycle:
@@ -17,22 +21,23 @@ Coordinate the OpenCoach lifecycle:
 ## Commands
 
 ### Session Persistence
-- `new-session <type> --date YYYY-MM-DD`: Generate a schema-valid draft for the given date. `diet`/`training` go to `.drafts/`; `appointment` goes to `appointments/`.
+- `new-session <type> --date YYYY-MM-DD`: Generate a schema-valid draft for the given date. `diet`/`training` go to `athletes/<slug>/.drafts/`; `appointment` goes to `athletes/<slug>/appointments/`.
 - `save-session <type> --date YYYY-MM-DD`: Validate the draft (diet/training) or the appointment artifact.
 - `save-session all --date YYYY-MM-DD`: Validate diet draft + training draft + appointment in one command.
 - `save-session training ... --allow-missing-exercise-ids`: Skip the ExerciseDB `exerciseId` check (legacy drafts only).
 - `commit-session --date YYYY-MM-DD`: Stage appointment + profile + analytics + athlete notes; refuse unrelated changes.
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
-- `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push `.drafts/training-<date>.json` into wger as a routine day-by-day (empty sessions skipped; warmup sets go into the slot comment). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/wger.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
-- `wger-push-diet [--date] [--apply]`: Push `.drafts/diet-<date>.json` as one wger nutrition plan per `day_types` entry (goals from `total_targets`, meals from `meal_templates`, ingredients from `wger-ingredients.json`). `--apply` removes the draft.
+- `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push `athletes/<slug>/.drafts/training-<date>.json` into wger as a routine day-by-day (empty sessions skipped; warmup sets go into the slot comment). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/athletes/<slug>.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
+- `wger-push-diet [--date] [--apply]`: Push `athletes/<slug>/.drafts/diet-<date>.json` as one wger nutrition plan per `day_types` entry (goals from `total_targets`, meals from `meal_templates`, ingredients from `wger-ingredients.json`). `--apply` removes the draft.
+- `wger-account <username> [--name "First Last"] [--no-token]`: Create (or look up) a wger athlete account on the wger host over SSH, print its password once, and write its API token to `~/.config/opencoach/athletes/<slug>.token` so the CLI acts as that athlete (the legacy `~/.config/opencoach/wger.token`, read by the wger MCP, is kept in sync). Env: `WGER_SSH_HOST`, `WGER_SSH_KEY`, `WGER_REMOTE_DIR`.
 Valid types for `save-session` and `new-session`: `diet | training | appointment | all`
 
 ### Data & Analysis
-- `analyze-progress`: WROC + BF deltas from the measurements stored in wger; updates `analytics/wroc.json`.
+- `analyze-progress`: WROC + BF deltas from the measurements stored in wger; updates `athletes/<slug>/analytics/wroc.json`.
 - `checkin`: Interactive weekly anthropometric check-in — writes measurements to wger.
 
 ### Setup
-- `setup-profile`: Initialize or update profile.json.
+- `setup-profile`: Initialize or update `athletes/<slug>/profile.json` (creates the athlete directory).
 - `import-pdf <path>`: Import historical data from a PDF.
 
 ## Appointment Workflow (summary)
@@ -62,6 +67,7 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
 ├── SKILL.md                                  # This file
 ├── router.sh                                 # CLI router
 └── scripts/
+    ├── athlete.ts                            # Active athlete: slug, paths, wger token
     ├── coach-save-session.ts                 # Validate + save (--date, all, appointment)
     ├── coach-new-session.ts                  # Generate schema-valid skeletons
     ├── coach-commit-session.ts               # Stage only allowed session files
@@ -70,6 +76,7 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── wger-client.ts                        # Shared wger REST client (token, api, measurements)
     ├── coach-wger-push.ts                    # Push a training draft to wger as a routine
     ├── coach-wger-push-diet.ts               # Push a diet draft to wger as nutrition plans
+    ├── coach-wger-account.ts                 # Create a wger athlete account + set active token
     ├── coach-checkin.ts                      # Interactive check-in → wger measurements
     ├── coach-setup-profile.ts                # Profile initialization
     ├── coach-setup-athlete-notes.ts          # Create athlete-notes.md with standard sections
@@ -82,10 +89,10 @@ not here — this skill is the data CLI only.
 
 ## Data Schema
 **wger** (`https://wger.hnrq.dev`) is the store for measurements, nutrition plans and routines —
-there are no measures/diet/training JSON files in the repo. The repo keeps:
+there are no measures/diet/training JSON files in the repo. The repo keeps, per athlete under `athletes/<slug>/`:
 - `.drafts/{diet,training}-YYYY-MM-DD.json` — transient plan drafts (gitignored, removed after push)
 - `appointments/appointment-YYYY-MM-DD.json` — appointment artifact (decisions + preference deltas)
-- `analytics/wroc.json`, `profile.json`, `.pi/context/coaching/athlete-notes.md`
+- `analytics/wroc.json`, `profile.json`, `athlete-notes.md`
 
 Zod schemas live in `packages/schemas/src/index.ts` and validate drafts and the appointment.
 

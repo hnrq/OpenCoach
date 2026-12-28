@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { athletePaths } from './athlete.ts';
 import type {
   DietSession,
   TrainingSession,
@@ -21,11 +22,11 @@ const VALID_TYPES: SessionType[] = ['diet', 'training', 'appointment'];
 // ── Path resolution ───────────────────────────────────────────────────────────
 
 function resolvePath(type: SessionType, date: string): string {
-  const root = process.cwd();
+  const athlete = athletePaths();
   if (type === 'appointment') {
-    return path.join(root, 'appointments', `appointment-${date}.json`);
+    return path.join(athlete.appointments, `appointment-${date}.json`);
   }
-  return path.join(root, '.drafts', `${type}-${date}.json`);
+  return path.join(athlete.drafts, `${type}-${date}.json`);
 }
 
 // ── Skeleton generators ───────────────────────────────────────────────────────
@@ -76,7 +77,7 @@ function trainingSkeleton(date: string): TrainingSession {
 function appointmentSkeleton(date: string): AppointmentArtifact {
   let athlete = "";
   try {
-    const profile = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'profile.json'), 'utf8'));
+    const profile = JSON.parse(fs.readFileSync(athletePaths().profile, 'utf8'));
     athlete = profile.name ?? "";
   } catch {}
 

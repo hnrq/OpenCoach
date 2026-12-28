@@ -13,13 +13,12 @@ in this repository.
 Every coaching session follows the **Propose → Approve → Execute** pattern:
 
 ```
-pnpm opencoach setup-profile   # one-time: name, gender, birth date, height, sport goal
+pnpm opencoach --athlete <slug> setup-profile   # one-time: name, gender, birth date, height, sport goal
 pnpm opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 skinfolds → wger
     ↓
 /appointment
     ↓
 1. Intake                → profile.json + today's measurements in wger
-    ↓
 2. Analysis              → WROC + BF% deltas from wger       [APPROVAL GATE]
     ↓
 3. Nutrition + Training  → dietitian + programmer, parallel [APPROVAL GATE]
@@ -80,16 +79,15 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 
 ```
 /
-├── appointments/                 # appointment-YYYY-MM-DD.json
-├── .drafts/                      # transient plan drafts (gitignored, removed after wger push)
-├── analytics/wroc.json           # latest progress analysis
-├── profile.json                  # name, gender, birth_date, height_cm, sport_goal
+├── athletes/                     # one directory per athlete
+│   └── <slug>/                   #   profile.json, athlete-notes.md,
+│                                 #   appointments/, analytics/wroc.json, .drafts/
 ├── AGENTS.md                     # Head Coach workflow and repo rules
 ├── .pi/
 │   ├── agents/                   # dietitian, programmer subagents
 │   ├── prompts/                  # /appointment, /checkin, /setup-profile
 │   ├── skills/opencoach/         # the opencoach CLI (router.sh + scripts)
-│   ├── context/coaching/         # methodology, schemas, athlete notes
+│   ├── context/coaching/         # shared methodology and schemas
 │   └── mcp.json                  # ExerciseDB API server
 └── packages/schemas/src/         # Zod schemas (source of truth)
 ```
@@ -103,7 +101,7 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 - [Pi](https://pi.dev) CLI
 - [Bun](https://bun.sh) — runs the `opencoach` CLI scripts
 - `RAPIDAPI_KEY` — required for ExerciseDB exercise lookup ([RapidAPI](https://rapidapi.com/hub))
-- wger instance (`WGER_URL`, default `https://wger.hnrq.dev`) + API token in `~/.config/opencoach/wger.token` — the store for measurements, nutrition plans and routines
+- wger instance (`WGER_URL`, default `https://wger.hnrq.dev`) + API token in `~/.config/opencoach/athletes/<slug>.token` — the store for measurements, nutrition plans and routines
 
 ```bash
 cp env.example .env   # then set RAPIDAPI_KEY
@@ -116,7 +114,8 @@ The Programmer agent refuses to generate training sessions without this key set.
 ### First-time setup
 
 ```bash
-pnpm opencoach setup-profile
+pnpm opencoach --athlete <slug> setup-profile
+# with a single athlete under athletes/ the flag is optional for later commands
 ```
 
 ### Weekly check-in (before every appointment)

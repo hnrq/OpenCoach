@@ -7,18 +7,25 @@ plans out. Runs on Pi. Every plan goes through **Propose → Approve → Execute
 
 | Path | What |
 |---|---|
-| `profile.json` | Athlete demographics, sport goal, injuries, schedule |
-| `appointments/` | `appointment-YYYY-MM-DD.json` — the decision audit trail |
-| `.drafts/` | Transient diet/training plan drafts (gitignored; pushed to wger, then removed) |
-| `analytics/wroc.json` | Latest progress analysis (computed from wger measurements) |
+| `athletes/<slug>/` | One directory per athlete — the rows below live inside it |
+| `athletes/<slug>/profile.json` | Athlete demographics, sport goal, injuries, schedule |
+| `athletes/<slug>/athlete-notes.md` | Equipment, food preferences, dated observations |
+| `athletes/<slug>/appointments/` | `appointment-YYYY-MM-DD.json` — the decision audit trail |
+| `athletes/<slug>/.drafts/` | Transient diet/training plan drafts (gitignored; pushed to wger, then removed) |
+| `athletes/<slug>/analytics/wroc.json` | Latest progress analysis (computed from wger measurements) |
 | `.pi/agents/` | `dietitian` and `programmer` subagents |
 | `.pi/prompts/` | `/appointment`, `/checkin`, `/setup-profile` |
-| `.pi/context/coaching/` | Methodology, schemas, athlete notes |
+| `.pi/context/coaching/` | Shared methodology, schemas and lookups (same for every athlete) |
 | `.pi/skills/opencoach/` | The `pnpm opencoach` CLI (scripts + Zod validation) |
 | `packages/schemas/src/` | Zod schemas — draft + appointment file validation |
 | wger (`https://wger.hnrq.dev`) | **System of record** for measurements, nutrition plans, routines |
 
 ## CLI
+
+One athlete at a time: `pnpm opencoach --athlete <slug> <command>`. With a single
+directory under `athletes/` that athlete is the default, so the flag is only needed
+once a second athlete exists. Methodology under `.pi/context/coaching/` is shared;
+every athlete's data, drafts, appointments and wger token are not.
 
 ```bash
 pnpm opencoach --help
@@ -38,29 +45,35 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
 
 1. **Intake** — profile must exist and today's measurements must be in wger:
    ```bash
-   [ -f profile.json ] || pnpm opencoach setup-profile
+   A=athletes/<slug>   # omit --athlete below when only one athlete exists
+   [ -f $A/profile.json ] || pnpm opencoach --athlete <slug> setup-profile
    # measurements live in wger — if analyze-progress below shows a Latest date before today, run:
-   pnpm opencoach checkin
+   pnpm opencoach --athlete <slug> checkin
    ```
-   Then read `profile.json` and derive:
+   Then read `$A/profile.json` and derive:
    - `age` from `birth_date`
    - `sport_context` — the matching row of `.pi/context/coaching/lookup/sport-goals.md`
    - `michaels_floors`: `protein_floor_g = lbm_kg * 2.2`, `fat_floor_g = weight_kg * 0.8`
+   - **wger account** — the athlete needs a wger account and its API token in
+     `~/.config/opencoach/athletes/<slug>.token` (the legacy `~/.config/opencoach/wger.token`
+     is what the wger MCP reads, so `wger-account` keeps both in sync); every `wger-push*` acts
+     as that token's owner — a wrong/absent token writes into the wrong athlete's account.
+     New athlete: `pnpm opencoach --athlete <slug> wger-account <username> --name "First Last"`
+     (prints the password once and switches the token). Existing: pass `--no-token` to just verify.
 
 2. **Athlete feedback** — ask once: *"Any current pain, soreness, or injury I should know
    about? Also, any changes to your food preferences or new foods?"* Update
    `profile.json → injuries`, stage the rest as `preferences_delta`.
-
 3. **Analysis** — run `pnpm opencoach analyze-progress` yourself, inline (it reads the
    measurements from wger). Present WROC (kg/week), BF% delta, phase, recommendation.
    **APPROVAL GATE.** Only one measurement → BASELINE: deltas are `null`, phase is `baseline`.
 
 4. **Plans** — delegate `dietitian` and `programmer` in parallel with the derived values
    only (`age`, `sport_context`, `michaels_floors`, WROC/BF deltas, context paths). They
-   write **drafts** into `.drafts/`. Present both plans together. **APPROVAL GATE.**
+   write **drafts** into `athletes/<slug>/.drafts/`. Present both plans together. **APPROVAL GATE.**
 
-5. **Commit** — apply `preferences_delta` to `.pi/context/coaching/athlete-notes.md`, write
-   `appointments/appointment-YYYY-MM-DD.json` (see below), then:
+5. **Commit** — apply `preferences_delta` to `athletes/<slug>/athlete-notes.md`, write
+   `athletes/<slug>/appointments/appointment-YYYY-MM-DD.json` (see below), then:
    ```bash
    pnpm opencoach save-session all --date $(date +%F)
    pnpm opencoach wger-push --date $(date +%F) --apply        # training draft → wger (draft removed)
@@ -112,15 +125,16 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
   whose exercises lack one (`--allow-missing-exercise-ids` only for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
 - **wger is the store**: measurements, nutrition plans and routines live in wger
-  (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only `appointments/`,
-  `profile.json`, `athlete-notes.md` and `analytics/wroc.json`.
+  (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only
+  `athletes/<slug>/{appointments, profile.json, athlete-notes.md, analytics/wroc.json}`.
 - **Delivery**: `wger-push --date <date> --apply` (training) and `wger-push-diet --date <date>
-  --apply` read the draft from `.drafts/`, push it and delete the draft. Both are dry runs by
+  --apply` read the draft from `athletes/<slug>/.drafts/`, push it and delete the draft. Both are dry runs by
   default. Unrecognised exercise/food names are reported, never guessed — approve them in
   `.pi/context/coaching/lookup/wger-aliases.json` and `wger-ingredients.json`.
 - **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance. Token comes from
-  `~/.config/opencoach/wger.token`; `MCP_TOOLS` narrows its 88 tools to the coach set. The wger
-  account (`coach`) is a superuser — the agent's access to create/edit on the athlete's behalf.
+  `~/.config/opencoach/wger.token` (the athlete's account — wger's API is strictly scoped to the
+  token owner); `MCP_TOOLS` narrows its 88 tools to the coach set. The `coach` account is a
+  superuser on the wger host for Django-admin work only.
 
 ## Tooling: context-mode and graphify
 

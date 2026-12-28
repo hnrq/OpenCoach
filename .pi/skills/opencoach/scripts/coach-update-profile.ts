@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { athletePaths } from './athlete.ts';
 
 /**
  * OpenCoach: coach-update-profile.ts
@@ -31,7 +32,7 @@ Supported preferences_delta fields:
   schedule_changes    Set training_schedule.<field> = <value>
 
 Note: food_swaps, food_additions, food_removals are captured in the appointment artifact
-but applied manually by the Head Coach to .pi/context/coaching/athlete-notes.md.
+but applied manually by the Head Coach to athletes/<slug>/athlete-notes.md.
 
 Examples:
   opencoach update-profile-from-appointment --date 2026-04-05
@@ -100,7 +101,7 @@ function applyDelta(profile: any, delta: any): any {
   const p = deepClone(profile);
 
   // food_swaps / food_additions / food_removals are NOT applied here.
-  // Food preferences live in .pi/context/coaching/athlete-notes.md.
+  // Food preferences live in athletes/<slug>/athlete-notes.md.
   // The Head Coach updates that file manually during the commitment step.
 
   // constraints_added
@@ -151,9 +152,10 @@ function main() {
 
   const applyChanges = args.includes('--apply');
   const root = process.cwd();
+  const athlete = athletePaths();
 
   // Load appointment
-  const apptPath = path.join(root, 'appointments', `appointment-${date}.json`);
+  const apptPath = path.join(athlete.appointments, `appointment-${date}.json`);
   if (!fs.existsSync(apptPath)) {
     console.error(`Error: appointment file not found: ${path.relative(root, apptPath)}`);
     console.error(`Hint: create it with  opencoach new-session appointment --date ${date}`);
@@ -169,7 +171,7 @@ function main() {
   }
 
   // Load profile
-  const profilePath = path.join(root, 'profile.json');
+  const profilePath = athlete.profile;
   if (!fs.existsSync(profilePath)) {
     console.error(`Error: profile.json not found at ${profilePath}`);
     process.exit(1);

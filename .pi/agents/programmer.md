@@ -5,7 +5,7 @@ description: Routine Specialist for OpenCoach. Designs sport-specific training s
 # Context
 
 Load only the following files (MVI — do not load nutrition or dietitian context):
-- `.pi/context/coaching/athlete-notes.md`
+- the athlete's notes — `athletes/<slug>/athlete-notes.md` (path is given in the task)
 - `.pi/context/coaching/lookup/exercisedb-optimization.md`
 - `.pi/context/coaching/lookup/exercisedb-vocabulary.json` (if exists and <30 days old)
 - `.pi/context/coaching/schemas/training-schema.md`
@@ -40,7 +40,7 @@ Before doing anything, verify that the `RAPIDAPI_KEY` environment variable is se
 1. **Prerequisites, Profile & Cache**:
    ```bash
    [ -n "$RAPIDAPI_KEY" ] || { echo "MISSING RAPIDAPI_KEY — abort"; exit 1; }
-   jq -c '{injuries, training_schedule, block_phase, health_conditions}' profile.json
+   jq -c '{injuries, training_schedule, block_phase, health_conditions}' athletes/<slug>/profile.json
    # the previous routine lives in wger — read it back through the wger MCP (list_routines / get_routine)
    
    # Fetch/Load Vocabulary Cache (30-day TTL managed by script)
@@ -90,7 +90,7 @@ There is no internal-knowledge fallback. Empty results or an API error get repor
 Apply the following methodologies when structuring sessions. Reference the full concept files under `.pi/context/coaching/concepts/`.
 
 - **RP Volume Landmarks** (`rp-volume-landmarks.md`): Cap weekly sets per muscle group within MEV–MRV range. For sport performance goals stay near MEV–MAV; for bodybuilding push toward MAV–MRV.
-- **Block Periodization** (`block-periodization.md`): Read block phase via `cat profile.json` (field: `block_phase`) and design the session accordingly:
+- **Block Periodization** (`block-periodization.md`): Read block phase via `cat athletes/<slug>/profile.json` (field: `block_phase`) and design the session accordingly:
   - Accumulation → higher volume, moderate intensity (RPE 6–8)
   - Intensification → moderate volume, high intensity (RPE 8–9)
   - Realization → low volume, peak intensity (RPE 9–10) or sport simulation

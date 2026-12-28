@@ -1,11 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import * as readline from 'readline';
+import { athletePaths } from './athlete.ts';
 
 /**
  * OpenCoach: coach-setup-profile.ts
  * One-time / on-change profile setup.
- * Writes profile.json at repo root.
+ * Writes athletes/<slug>/profile.json.
  */
 
 interface TrainingSchedule {
@@ -27,8 +28,8 @@ interface UserProfile {
   injuries: string[];
 }
 
-const PROFILE_PATH = path.join(process.cwd(), 'profile.json');
-const TEMP_PATH = path.join(process.cwd(), 'profile.json.tmp');
+const PROFILE_PATH = athletePaths(true).profile;
+const TEMP_PATH = `${PROFILE_PATH}.tmp`;
 const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
 function loadExisting(): Partial<UserProfile> {
@@ -197,7 +198,7 @@ async function main() {
       ) || 'morning';
     }
 
-    // Equipment and food preferences live in .pi/context/coaching/athlete-notes.md — not collected here.
+    // Equipment and food preferences live in athletes/<slug>/athlete-notes.md — not collected here.
     const injuries: string[] = existing.injuries ?? [];
 
     // ── Build & save ──────────────────────────────
@@ -222,7 +223,7 @@ async function main() {
     fs.renameSync(TEMP_PATH, PROFILE_PATH);
 
     const age = deriveAge(birth_date);
-    console.log(`\n✓ profile.json saved.`);
+    console.log(`\n✓ ${path.relative(process.cwd(), PROFILE_PATH)} saved.`);
     console.log(`  ${name} · ${gender} · Age ${age} · ${height_cm} cm · ${sport_goal}`);
     console.log(`  Target: ${tw_min}–${tw_max} kg`);
     console.log(`  Gym days: ${gym_days.join(', ') || 'none'}`);

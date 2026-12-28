@@ -11,11 +11,14 @@ Modes: no argument = full session; `--measures` = only update measurements;
 ## Stage 0 — Intake
 
 ```bash
-ls profile.json 2>/dev/null || pnpm opencoach setup-profile
-cat profile.json
+A=athletes/<slug>          # commands take --athlete <slug>; omit it when only one athlete exists
+ls $A/profile.json 2>/dev/null || pnpm opencoach --athlete <slug> setup-profile
+# wger account: the athlete's API token must be the active one (~/.config/opencoach/athletes/<slug>.token)
+# new athlete: pnpm opencoach --athlete <slug> wger-account <username> --name "First Last"
+cat $A/profile.json
 
-ls .pi/context/coaching/athlete-notes.md 2>/dev/null || pnpm opencoach setup-notes
-cat .pi/context/coaching/athlete-notes.md
+ls $A/athlete-notes.md 2>/dev/null || pnpm opencoach --athlete <slug> setup-notes
+cat $A/athlete-notes.md
 
 pnpm opencoach checkin   # if today's measurements are not in wger yet
 cat analytics/wroc.json 2>/dev/null || echo "wroc.json missing"
@@ -55,10 +58,10 @@ subagent({ tasks: [
 ] })
 ```
 
-- `dietitian` → draft `.drafts/diet-YYYY-MM-DD.json`. Ingredient list in
+- `dietitian` → draft `$A/.drafts/diet-YYYY-MM-DD.json`. Ingredient list in
   `.pi/context/coaching/guides/diet-ingredient-constraints.md` is a hard constraint.
   Output: day-type carb cycle with per-day meal breakdown.
-- `programmer` → draft `.drafts/training-YYYY-MM-DD.json`. Output: every session, every
+- `programmer` → draft `$A/.drafts/training-YYYY-MM-DD.json`. Output: every session, every
   exercise, warmup + working sets, RPE, coaching note. Full detail is mandatory.
 
 **[APPROVAL GATE — combined]** Present both plans together. If one needs changes, re-run
@@ -66,7 +69,7 @@ only that subagent.
 
 ## Stage 4 — Commit
 
-Write `appointments/appointment-YYYY-MM-DD.json` from this conversation (field list:
+Write `$A/appointments/appointment-YYYY-MM-DD.json` from this conversation (field list:
 `AGENTS.md` § Appointment artifact), then:
 
 ```bash

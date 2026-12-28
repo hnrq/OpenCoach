@@ -1,13 +1,15 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { athletePaths } from './athlete.ts';
 
 /**
  * OpenCoach: coach-setup-athlete-notes.ts
- * Ensures .pi/context/coaching/athlete-notes.md exists with standard sections.
+ * Ensures athletes/<slug>/athlete-notes.md exists with standard sections.
  */
 
-const NOTES_PATH = path.join(process.cwd(), '.pi', 'context', 'coaching', 'athlete-notes.md');
-const PROFILE_PATH = path.join(process.cwd(), 'profile.json');
+const ATHLETE = athletePaths(true);
+const NOTES_PATH = ATHLETE.notes;
+const PROFILE_PATH = ATHLETE.profile;
 
 function main() {
   const profile = fs.existsSync(PROFILE_PATH) ? JSON.parse(fs.readFileSync(PROFILE_PATH, 'utf8')) : {};

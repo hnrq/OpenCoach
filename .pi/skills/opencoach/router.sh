@@ -3,6 +3,16 @@
 # OpenCoach Skill Router
 # Dispatches commands to the appropriate scripts (TS or Bash)
 
+# --athlete <slug> selects the athlete every command acts on (OPENCOACH_ATHLETE)
+ARGS=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --athlete) export OPENCOACH_ATHLETE="$2"; shift 2 ;;
+    --athlete=*) export OPENCOACH_ATHLETE="${1#*=}"; shift ;;
+    *) ARGS+=("$1"); shift ;;
+  esac
+done
+set -- "${ARGS[@]}"
 COMMAND=$1
 shift # Shift arguments to pass the rest to the scripts
 
@@ -62,6 +72,10 @@ case $COMMAND in
     # Usage: opencoach wger-push-diet [--date YYYY-MM-DD] [--apply]
     bun run "$SCRIPTS_DIR/coach-wger-push-diet.ts" "$@"
     ;;
+  wger-account)
+    # Usage: opencoach wger-account <username> [--name "First Last"] [--no-token]
+    bun run "$SCRIPTS_DIR/coach-wger-account.ts" "$@"
+    ;;
   --help|-h|help)
     echo ""
     echo "Usage: opencoach <command> [options]"
@@ -79,6 +93,7 @@ case $COMMAND in
     echo "wger delivery:"
     echo "  wger-push --date YYYY-MM-DD [--apply]       Push training draft to wger (dry run by default)"
     echo "  wger-push-diet --date YYYY-MM-DD [--apply]  Push diet draft to wger (dry run by default)"
+    echo "  wger-account <username> [--name ...]        Create wger athlete account + set active token"
     echo ""
     echo "Analysis commands:"
     echo "  analyze-progress                            WROC from wger measurements + recommendations"

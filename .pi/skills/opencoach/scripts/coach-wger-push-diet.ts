@@ -1,5 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
+import { athletePaths } from "./athlete.ts";
+import { token } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-push-diet.ts
@@ -16,7 +18,7 @@ import * as path from "path";
  *   --apply      replace the wger plans for this date (same description = replaced)
  *
  * Env: WGER_URL (default http://192.168.15.8:8000), WGER_TOKEN
- *      (fallback: ~/.config/opencoach/wger.token)
+ *      (fallback: ~/.config/opencoach/athletes/<slug>.token)
  */
 
 const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
@@ -29,14 +31,6 @@ const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateI
 
 if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
   console.error("Error: --date requires YYYY-MM-DD");
-  process.exit(1);
-}
-
-function token(): string {
-  if (process.env.WGER_TOKEN) return process.env.WGER_TOKEN.trim();
-  const file = path.join(process.env.HOME ?? "", ".config", "opencoach", "wger.token");
-  if (fs.existsSync(file)) return fs.readFileSync(file, "utf8").trim();
-  console.error(`Missing WGER_TOKEN env var (or ${file}).`);
   process.exit(1);
 }
 
@@ -82,7 +76,7 @@ function planDescription(key: string, dayType: any): string {
 }
 
 async function main() {
-  const file = path.join(process.cwd(), ".drafts", `diet-${date}.json`);
+  const file = path.join(athletePaths().drafts, `diet-${date}.json`);
   if (!fs.existsSync(file)) {
     console.error(`No diet plan for ${date}: ${file} does not exist.`);
     process.exit(1);

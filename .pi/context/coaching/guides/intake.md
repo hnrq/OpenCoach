@@ -8,7 +8,9 @@
 
 ## Required Fields
 
-Load `profile.json` first. For each field marked ✗ or missing, ask the athlete before proceeding.
+Load `athletes/<slug>/profile.json` first. Every athlete-scoped file named below
+(`profile.json`, `athlete-notes.md`) lives in that directory; methodology is shared.
+For each field marked ✗ or missing, ask the athlete before proceeding.
 
 | Field | Source | Required |
 |---|---|---|

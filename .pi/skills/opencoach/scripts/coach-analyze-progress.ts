@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { fetchAll } from './wger-client.ts';
+import { athletePaths } from './athlete.ts';
 
 /**
  * OpenCoach: coach-analyze-progress.ts
@@ -37,7 +38,8 @@ interface WROCFile {
   adjustment_rules: Record<string, string>;
 }
 
-const WROC_PATH = path.join(process.cwd(), 'analytics', 'wroc.json');
+const ATHLETE = athletePaths();
+const WROC_PATH = ATHLETE.analytics;
 
 function loadWROC(): WROCFile | null {
   if (!fs.existsSync(WROC_PATH)) return null;
@@ -56,7 +58,7 @@ function addDays(date: string, n: number): string {
 }
 
 function persistWROC(wroc: WROCFile) {
-  const analyticsDir = path.join(process.cwd(), 'analytics');
+  const analyticsDir = path.dirname(WROC_PATH);
   if (!fs.existsSync(analyticsDir)) fs.mkdirSync(analyticsDir, { recursive: true });
   fs.writeFileSync(WROC_PATH, JSON.stringify(wroc, null, 2));
 }
@@ -117,7 +119,7 @@ async function main() {
   const latestEntry = entries[entries.length - 1];
 
   if (!wroc) {
-    const profilePath = path.join(process.cwd(), 'profile.json');
+    const profilePath = ATHLETE.profile;
     const profile = fs.existsSync(profilePath) ? JSON.parse(fs.readFileSync(profilePath, 'utf8')) : {};
     wroc = {
       athlete: profile.name || 'Unknown Athlete',

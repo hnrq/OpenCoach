@@ -30,4 +30,5 @@ Thumbs.db
 .pi/context/coaching/lookup/wger-exercises.json
 
 # transient plan drafts (validated, pushed to wger, then removed)
+athletes/*/.drafts/
 .drafts/

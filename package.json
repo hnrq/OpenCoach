@@ -10,7 +10,8 @@
   },
   "scripts": {
     "opencoach": "./.pi/skills/opencoach/router.sh",
-    "prune": "rm -rf diet training measures appointments analytics profile.json .pi/context/coaching/athlete-notes.md"
+    "test": "cd .pi/skills/opencoach/scripts && bun test",
+    "prune": "rm -rf athletes"
   },
   "dependencies": {
     "pdf2json": "^4.0.2"

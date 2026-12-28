@@ -1,5 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
+import { athletePaths } from "./athlete.ts";
+import { token } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-push.ts
@@ -11,7 +13,7 @@ import * as path from "path";
  *   --refresh    ignore the cached wger exercise index and refetch it
  *
  * Env: WGER_URL (default http://192.168.15.8:8000), WGER_TOKEN
- *      (fallback: ~/.config/opencoach/wger.token)
+ *      (fallback: ~/.config/opencoach/athletes/<slug>.token)
  *
  * Exercise names are matched case-insensitively against wger's exercise
  * translations. No match → reported, never invented: wger's catalogue is
@@ -32,15 +34,6 @@ const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateI
 
 if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
   console.error("Error: --date requires YYYY-MM-DD");
-  process.exit(1);
-}
-
-function token(): string {
-  if (process.env.WGER_TOKEN) return process.env.WGER_TOKEN.trim();
-  const file = path.join(process.env.HOME ?? "", ".config", "opencoach", "wger.token");
-  if (fs.existsSync(file)) return fs.readFileSync(file, "utf8").trim();
-  console.error(`Missing WGER_TOKEN env var (or ${file}).`);
-  console.error(`Get it from the wger host, e.g.:  ssh root@<host> cat /opt/wger/.api-token`);
   process.exit(1);
 }
 
@@ -152,7 +145,7 @@ const toNumber = (value: unknown): number | null => {
 };
 
 async function main() {
-  const file = path.join(process.cwd(), ".drafts", `training-${date}.json`);
+  const file = path.join(athletePaths().drafts, `training-${date}.json`);
   if (!fs.existsSync(file)) {
     console.error(`No training plan for ${date}: ${file} does not exist.`);
     process.exit(1);

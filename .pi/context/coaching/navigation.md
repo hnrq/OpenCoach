@@ -7,9 +7,8 @@
 ## Structure
 
 ```
-coaching/
+coaching/                              # shared methodology — same for every athlete
 ├── navigation.md
-├── athlete-notes.md                  # Equipment, food preferences, dated observations
 ├── concepts/
 │   ├── michaels-methodology.md      # Core Principles
 │   ├── rp-volume-landmarks.md       # Per-muscle volume management (MEV/MAV/MRV)
@@ -46,10 +45,10 @@ coaching/
 | **Distribute macros around training** | `concepts/nutrient-timing.md` |
 | **New Check-in** | `guides/tracking-measures.md` |
 | **ExerciseDB Query Strategy** | `lookup/exercisedb-optimization.md` |
-| **Athlete history & observations** | `athlete-notes.md` — dated free-text; append after each appointment |
+| **Athlete history & observations** | `athletes/<slug>/athlete-notes.md` — dated free-text; append after each appointment |
 | **Where does code X live / what calls Y** | `graphify query "..."` over `graphify-out/graph.json` — never grep the whole repo |
 | **Build a meal plan** | `guides/diet-ingredient-constraints.md` — enforce before writing |
-| **WROC analysis** | `analytics/wroc.json` — always load this, update after each session |
+| **WROC analysis** | `athletes/<slug>/analytics/wroc.json` — always load this, update after each session |
 | **Fix weight stall** | `errors/metabolic-stalls.md` |
 | **User changed sport mid-block** | `errors/sport-switch.md` |
 | **WROC and RPE disagree** | `errors/wroc-rpe-conflict.md` |

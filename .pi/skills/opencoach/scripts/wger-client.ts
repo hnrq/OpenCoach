@@ -1,5 +1,5 @@
 import * as fs from "fs";
-import * as path from "path";
+import { athleteTokenPath } from "./athlete.ts";
 
 /**
  * Shared wger REST client for the opencoach CLI.
@@ -11,7 +11,7 @@ export const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replac
 
 export function token(): string {
   if (process.env.WGER_TOKEN) return process.env.WGER_TOKEN.trim();
-  const file = path.join(process.env.HOME ?? "", ".config", "opencoach", "wger.token");
+  const file = athleteTokenPath();
   if (fs.existsSync(file)) return fs.readFileSync(file, "utf8").trim();
   console.error(`Missing WGER_TOKEN env var (or ${file}).`);
   console.error(`Get the API token from wger:  Settings → API key (or ask the wger host).`);

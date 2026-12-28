@@ -1,6 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { SCHEMAS } from "../../../../packages/schemas/src/index.ts";
+import { athletePaths } from "./athlete.ts";
 
 /**
  * OpenCoach: coach-save-session.ts
@@ -33,11 +34,11 @@ function assertSafePath(p: string) {
 // ── Path resolution ───────────────────────────────────────────────────────────
 
 function resolvePath(type: SessionType, date: string): string {
-	const root = process.cwd();
+	const athlete = athletePaths();
 	if (type === "appointment") {
-		return path.join(root, "appointments", `appointment-${date}.json`);
+		return path.join(athlete.appointments, `appointment-${date}.json`);
 	}
-	return path.join(root, ".drafts", `${type}-${date}.json`);
+	return path.join(athlete.drafts, `${type}-${date}.json`);
 }
 
 /**
