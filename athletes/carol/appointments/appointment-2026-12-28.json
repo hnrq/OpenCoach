@@ -1,0 +1,101 @@
+{
+  "date": "2026-12-28",
+  "athlete": "Carol Marinho",
+  "decisions": [
+    {
+      "key": "phase",
+      "value": "baseline — first measurement, no 14-day WROC window"
+    },
+    {
+      "key": "plan_basis",
+      "value": "goal-driven baseline cut to 65 kg"
+    },
+    {
+      "key": "energy_intake_current_kcal",
+      "value": 2100
+    },
+    {
+      "key": "sleep_hours",
+      "value": 7
+    },
+    {
+      "key": "rest_days",
+      "value": "none — swimming is not a rest day; gym focus continues 5x/week"
+    },
+    {
+      "key": "lower_body_priority",
+      "value": true
+    },
+    {
+      "key": "split",
+      "value": "3 leg days (Sun/Wed/Sat) + 2 upper body days (Tue/Thu)"
+    },
+    {
+      "key": "session_duration_min",
+      "value": 60
+    },
+    {
+      "key": "skills",
+      "value": "pull-up and push-up progressions"
+    },
+    {
+      "key": "no_smith_machine_squat",
+      "value": true
+    },
+    {
+      "key": "vegetable_substitution",
+      "value": "mixed vegetables → beet"
+    },
+    {
+      "key": "exercise_source",
+      "value": "wger catalogue (wger_id on every exercise) — ExerciseDB no longer used"
+    }
+  ],
+  "preferences_delta": {
+    "food_swaps": [
+      {
+        "remove": "mixed vegetables",
+        "add": "beet"
+      }
+    ],
+    "food_additions": [
+      "rice",
+      "beans",
+      "chicken breast",
+      "vegetables",
+      "tapioca starch",
+      "eggs",
+      "fruits",
+      "cheese",
+      "bread"
+    ],
+    "food_removals": [],
+    "constraints_added": [
+      "knee pain — stop any set at knee pain >3/10",
+      "low back pain — no Smith machine squat, RDL moderate with neutral spine, stop at low-back pain >3/10",
+      "lipedema — prefers anti-inflammatory foods"
+    ],
+    "constraints_removed": [],
+    "schedule_changes": [
+      {
+        "field": "rest_days",
+        "value": []
+      },
+      {
+        "field": "gym_timing_on_sport_days",
+        "value": "any"
+      }
+    ]
+  },
+  "plan_rationale_deltas": [
+    "Baseline cut set to 65 kg from a single measurement (68.0 kg / 23.7% BF / LBM 51.88 kg) — no WROC window exists yet, so no calories were cut on stall logic.",
+    "Weekly average 1924 kcal vs current ~2100 kcal = ~176 kcal/day deficit, capped by the EA floor (30 kcal/kg FFM = 1556 kcal) and 7 training days with no rest day.",
+    "Carb cycling 157/187/194/264 g across rest/gym/swim/swim+gym day types; fixed lunch kept identical on every day type.",
+    "Training split changed to 3 leg days + 2 upper body days per athlete request (lower-body focus).",
+    "Sessions trimmed to ~60 min (22-23 sets each) per athlete request; the earlier 4-split and 75-80 min versions were rejected.",
+    "Push-up and pull-up skill progressions added to both upper days because the athlete wants to learn both.",
+    "Mixed vegetables swapped for beet after the athlete approved the substitution; both beet and orange were mapped to wger ingredients.",
+    "Training exercises re-sourced from wger's own catalogue (wger_id on every exercise) instead of ExerciseDB; machines like leg press, leg extension/curl and hip abduction are now available."
+  ],
+  "notes": "New athlete (first appointment). wger account carol (id 7) activated; 16 measurements written (2026-12-28). Fixed lunch = rice + beans + chicken + vegetables on every day type. Swimming Mon/Wed/Fri stays as cardio and is not treated as a rest day. wger ingredient 'Beet' (id 2205) was created in the wger database for the vegetable substitution; orange mapped to wger 2180. push-up and pull-up skill progressions are tracked in progression.skills."
+}
