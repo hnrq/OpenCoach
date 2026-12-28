@@ -103,7 +103,7 @@ export const DayType = z.object({
 
 export const Session = z.object({
 	id: z.string().optional().describe("Optional identifier for the session"),
-	day: z.string().describe("Weekday for this session, e.g. 'monday', 'wednesday'"),
+	day: z.string().describe("Session label, used as the wger day name, e.g. 'Pull A', 'Lower A'"),
 	focus: z.string().optional().describe("Session label, e.g. 'Upper Body Push', 'Legs', 'Full Body'"),
 	scheduling_note: z.string().optional().describe("Note about scheduling, e.g. 'Must be 48h after sport'"),
 	estimated_duration_min: z.number().optional().describe("Estimated session duration in minutes"),
@@ -180,8 +180,6 @@ export const TrainingSchema = z
 			.describe("From profile.json: no_jumping, gym_only, etc. Copy verbatim from profile."),
 		progression: z.record(z.string(), z.unknown()).optional()
 			.describe("RPE-based progression rules: rpe_targets (main_lifts, accessories) and advancement rule string"),
-		weekly_schedule: z.record(z.string(), z.string()).optional()
-			.describe("Map of weekday to session focus label, e.g. { monday: 'Upper Body Push', wednesday: 'Legs' }"),
 		warmup_template: z.record(z.string(), z.unknown()).optional()
 			.describe("General warmup structure: optional cardio, mobility drills, ramp sets for first lift"),
 		// New schema: sessions[]

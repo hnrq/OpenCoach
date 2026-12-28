@@ -202,15 +202,23 @@ async function main() {
     }
   }
 
+  // wger caps a routine at 120 days; 16 weeks covers the usual block between appointments.
+  const endDate = (() => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + 112);
+    return d.toISOString().slice(0, 10);
+  })();
+
   const routine = await api("POST", "routine/", {
     name: routineName,
     description: `Pushed from training-${date}.json (${plan.sport_context?.sport ?? "training"})`,
     start: date,
-    end: date,
+    end: endDate,
     is_template: false,
     is_public: false,
+    fit_in_week: false,
   });
-  console.log(`  routine #${routine.id} created`);
+  console.log(`  routine #${routine.id} created (${date} → ${endDate})`);
 
   for (const [dayOrder, session] of sessions.entries()) {
     const day = await api("POST", "day/", {
@@ -218,6 +226,8 @@ async function main() {
       order: dayOrder + 1,
       name: String(session.day ?? `day ${dayOrder + 1}`).slice(0, 20),
       description: [session.focus, session.scheduling_note].filter(Boolean).join(" — ").slice(0, 200),
+      // The routine is not tied to weekdays: a day stays active until a session is logged.
+      need_logs_to_advance: true,
     });
     const entries = session.exercises ?? [];
     let created = 0;

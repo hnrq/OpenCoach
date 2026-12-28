@@ -64,7 +64,6 @@ function trainingSkeleton(date: string): TrainingSession {
       rpe_targets: { main_lifts: "7–8", accessories: "7–8" },
       rule: "If last set is clean and <=RPE7, add 2.5–5% or +1 rep next week. If >=RPE9 or pain, reduce 5–10%.",
     },
-    weekly_schedule: {},
     warmup_template: {
       optional: ["Bike or treadmill 5 min easy"],
       mobility: [],

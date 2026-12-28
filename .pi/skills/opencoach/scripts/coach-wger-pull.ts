@@ -154,21 +154,17 @@ async function main() {
     // wger-push writes "focus — note"; a routine pushed from a bad pull can repeat it
     if (note === focus || note.startsWith(`${focus} — `)) note = note.slice(focus.length).replace(/^ — /, "").trim();
     sessions.push({
-      day: day.name,
+      day: focus,
       focus,
       ...(note ? { scheduling_note: note } : {}),
       exercises,
     });
   }
 
-  const weekly_schedule: Record<string, string> = {};
-  for (const s of sessions) weekly_schedule[s.day] = s.focus;
-
   const draft = {
     athlete: profile.name ?? athlete.slug,
     date,
     methodology: "Michaels",
-    weekly_schedule,
     sessions,
   };
 
