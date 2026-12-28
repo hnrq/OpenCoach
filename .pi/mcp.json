@@ -1,19 +1,6 @@
 {
   "$schema": "https://pi.dev/schemas/mcp.schema.json",
   "mcpServers": {
-    "exercisedb": {
-      "url": "https://mcp.rapidapi.com",
-      "headers": {
-        "x-api-host": "edb-with-videos-and-images-by-ascendapi.p.rapidapi.com",
-        "x-api-key": "${RAPIDAPI_KEY}"
-      },
-      "exposure": "codemode",
-      "toolExposure": {
-        "Get_Exercises": "direct",
-        "Get_Exercise_By_Id": "direct"
-      },
-      "description": "ExerciseDB API - exercise catalogue with videos and images, searchable by body part, equipment and target muscle"
-    },
     "wger": {
       "command": "~/.local/bin/uvx",
       "args": [

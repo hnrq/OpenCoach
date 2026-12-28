@@ -60,10 +60,6 @@ case $COMMAND in
     # Usage: opencoach checkin
     bun run "$SCRIPTS_DIR/coach-checkin.ts" "$@"
     ;;
-  fetch-vocabulary)
-    # Usage: opencoach fetch-vocabulary
-    bun run "$SCRIPTS_DIR/coach-fetch-exercisedb-vocabulary.ts" "$@"
-    ;;
   wger-push)
     # Usage: opencoach wger-push [--date YYYY-MM-DD] [--apply] [--candidates] [--refresh]
     bun run "$SCRIPTS_DIR/coach-wger-push.ts" "$@"

@@ -20,8 +20,9 @@ coaching/                              # shared methodology — same for every a
 │   └── tracking-measures.md         # Anthropometrics Workflow
 ├── lookup/
 │   ├── sport-goals.md               # sport_context per sport goal
-│   ├── exercisedb-optimization.md   # ExerciseDB query strategy
-│   └── exercisedb-vocabulary.json   # Cached exercise vocabulary
+│   ├── wger-exercises.json          # Cached wger exercise index (name → id + equipment)
+│   ├── wger-aliases.json            # Approved plan-name → wger exercise id
+│   └── wger-ingredients.json        # Approved food-name → wger ingredient id
 ├── schemas/                         # Generated: npm run gen:schema-docs
 │   ├── diet-schema.md
 │   ├── training-schema.md
@@ -44,7 +45,7 @@ coaching/                              # shared methodology — same for every a
 | **Structure a mesocycle** | `concepts/block-periodization.md` |
 | **Distribute macros around training** | `concepts/nutrient-timing.md` |
 | **New Check-in** | `guides/tracking-measures.md` |
-| **ExerciseDB Query Strategy** | `lookup/exercisedb-optimization.md` |
+| **Exercise selection** | `lookup/wger-exercises.json` (name → wger id + equipment) |
 | **Athlete history & observations** | `athletes/<slug>/athlete-notes.md` — dated free-text; append after each appointment |
 | **Where does code X live / what calls Y** | `graphify query "..."` over `graphify-out/graph.json` — never grep the whole repo |
 | **Build a meal plan** | `guides/diet-ingredient-constraints.md` — enforce before writing |

@@ -24,7 +24,7 @@ Coordinate the OpenCoach lifecycle:
 - `new-session <type> --date YYYY-MM-DD`: Generate a schema-valid draft for the given date. `diet`/`training` go to `athletes/<slug>/.drafts/`; `appointment` goes to `athletes/<slug>/appointments/`.
 - `save-session <type> --date YYYY-MM-DD`: Validate the draft (diet/training) or the appointment artifact.
 - `save-session all --date YYYY-MM-DD`: Validate diet draft + training draft + appointment in one command.
-- `save-session training ... --allow-missing-exercise-ids`: Skip the ExerciseDB `exerciseId` check (legacy drafts only).
+- `save-session training ... --allow-missing-exercise-ids`: Skip the wger `wger_id` check (legacy drafts only).
 - `commit-session --date YYYY-MM-DD`: Stage appointment + profile + analytics + athlete notes; refuse unrelated changes.
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
 - `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push `athletes/<slug>/.drafts/training-<date>.json` into wger as a routine day-by-day (empty sessions skipped; warmup sets go into the slot comment). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/athletes/<slug>.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
@@ -80,7 +80,6 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── coach-checkin.ts                      # Interactive check-in → wger measurements
     ├── coach-setup-profile.ts                # Profile initialization
     ├── coach-setup-athlete-notes.ts          # Create athlete-notes.md with standard sections
-    ├── coach-fetch-exercisedb-vocabulary.ts  # Refresh the ExerciseDB vocabulary cache
     └── coach-import-pdf.ts                   # PDF import
 ```
 

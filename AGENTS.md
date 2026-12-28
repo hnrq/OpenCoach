@@ -129,8 +129,7 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - **Exercise data** comes from wger's own catalogue (`/api/v2/exerciseinfo/`, cached in
   `.pi/context/coaching/lookup/wger-exercises.json`). No hardcoded library. Every exercise
   records the `wger_id` it came from — `save-session` rejects training files whose exercises
-  lack a `wger_id` (or a legacy ExerciseDB `exerciseId`; `--allow-missing-exercise-ids` only
-  for legacy imports).
+  lack a `wger_id` (`--allow-missing-exercise-ids` only for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
 - **wger is the store**: measurements, nutrition plans and routines live in wger
   (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only

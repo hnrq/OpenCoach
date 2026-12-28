@@ -42,7 +42,7 @@ function resolvePath(type: SessionType, date: string): string {
 }
 
 /**
- * Every exercise in a new training plan must carry a wger exercise id (or a legacy ExerciseDB id).
+ * Every exercise in a new training plan must carry a wger exercise id.
  * Without it a plan cannot be traced to the catalogue, so an invented exercise library passes unnoticed.
  * Returns one line per session that has exercises missing an id.
  */
@@ -50,8 +50,7 @@ function missingExerciseIdProblems(data: unknown): string[] {
 	const sessions = (data as { sessions?: unknown }).sessions;
 	if (!Array.isArray(sessions)) return [];
 	const problems: string[] = [];
-	const hasId = (e: any) =>
-		typeof e?.wger_id === "number" || (typeof e?.exerciseId === "string" && e.exerciseId.trim() !== "");
+	const hasId = (e: any) => typeof e?.wger_id === "number";
 	const collect = (list: unknown): string[] =>
 		Array.isArray(list)
 			? list.filter((e: any) => !hasId(e)).map((e: any) => e?.name ?? "(unnamed exercise)")
@@ -102,7 +101,7 @@ function saveOne(type: SessionType, sourcePath: string, targetPath: string, allo
 	if (type === "training" && !allowMissingExerciseIds) {
 		const problems = missingExerciseIdProblems(data);
 		if (problems.length > 0) {
-			console.error(`  ✗ training: exercises without a wger_id (or exerciseId):`);
+			console.error(`  ✗ training: exercises without a wger_id:`);
 			for (const problem of problems) console.error(`      ${problem}`);
 			console.error(`      Fix: look the exercise up in wger (/api/v2/exerciseinfo/) and copy its id into wger_id.`);
 			console.error(`      Saving a legacy/untraceable plan on purpose: add --allow-missing-exercise-ids.`);
@@ -137,7 +136,7 @@ Options:
   --date YYYY-MM-DD   Resolve path automatically as <type>/<type>-YYYY-MM-DD.json
                       (in-place validate; file must already exist)
   --allow-missing-exercise-ids
-                      Skip the ExerciseDB exerciseId check for training files
+                      Skip the wger_id check for training files
                       (legacy or hand-written plans only)
   --help              Show this help
 

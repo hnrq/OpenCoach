@@ -88,7 +88,7 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 │   ├── prompts/                  # /appointment, /checkin, /setup-profile
 │   ├── skills/opencoach/         # the opencoach CLI (router.sh + scripts)
 │   ├── context/coaching/         # shared methodology and schemas
-│   └── mcp.json                  # ExerciseDB API server
+│   └── mcp.json                  # wger MCP server
 └── packages/schemas/src/         # Zod schemas (source of truth)
 ```
 
@@ -100,16 +100,12 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 
 - [Pi](https://pi.dev) CLI
 - [Bun](https://bun.sh) — runs the `opencoach` CLI scripts
-- `RAPIDAPI_KEY` — required for ExerciseDB exercise lookup ([RapidAPI](https://rapidapi.com/hub))
-- wger instance (`WGER_URL`, default `https://wger.hnrq.dev`) + API token in `~/.config/opencoach/athletes/<slug>.token` — the store for measurements, nutrition plans and routines
+- wger instance (`WGER_URL`, default `https://wger.hnrq.dev`) + API token in `~/.config/opencoach/athletes/<slug>.token` — the store for exercises, measurements, nutrition plans and routines
 
 ```bash
-cp env.example .env   # then set RAPIDAPI_KEY
-export RAPIDAPI_KEY=your_key_here
+cp env.example .env
 pnpm install
 ```
-
-The Programmer agent refuses to generate training sessions without this key set.
 
 ### First-time setup
 
@@ -147,6 +143,6 @@ pnpm opencoach import-pdf <path>
 - **Propose → Approve → Execute** at every stage gate. Silence is not approval.
 - **MVI (Minimal Viable Information)** — each agent loads only the context files it needs.
 - **Context priority**: `errors/` > `concepts/` > `guides/` > `lookup/`.
-- **Single exercise data source**: ExerciseDB API via MCP (`.pi/mcp.json`).
+- **Single exercise data source**: wger's exercise catalogue (`/api/v2/exerciseinfo/`).
 
 Full workflow and rules: [`AGENTS.md`](AGENTS.md)

@@ -58,7 +58,7 @@ export const Meal = z.object({
 });
 
 export const Exercise = z.object({
-	name: z.string().describe("Exercise name exactly as returned by ExerciseDB API"),
+	name: z.string().describe("Exercise name exactly as returned by wger's catalogue"),
 	warmup_sets: z.array(WarmupSet).optional().describe("Progressive warmup sets before working sets"),
 	working_sets: z.number().optional().describe("Legacy field — use sets instead"),
 	sets: z.number().optional().describe("Number of working sets"),
@@ -67,13 +67,10 @@ export const Exercise = z.object({
 	rpe: z.union([z.string(), z.number()]).optional()
 		.describe("RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8"),
 	note: z.string().optional().describe("Coaching cue for the athlete, e.g. 'Drive knees out at bottom'"),
-	// wger is the exercise source. wger_id is required on new plans.
-	wger_id: z.number().optional().describe("From wger: exercise id in the wger catalogue, e.g. 371 (Leg Press). New plans must include it — save-session rejects training files whose exercises lack either wger_id or exerciseId"),
-	// ExerciseDB fields — kept only for legacy files
-	exerciseId: z.string().optional().describe("Legacy ExerciseDB id (e.g. 'exr_41n2hxnFMotsXTj3'). Prefer wger_id — wger is the exercise source."),
-	bodyPart: z.string().optional().describe("Body part / category, e.g. 'CHEST', 'THIGHS'"),
-	equipment: z.string().optional().describe("Equipment from wger / ExerciseDB, e.g. 'BARBELL', 'BODY WEIGHT'"),
-	target: z.string().optional().describe("Target muscles, e.g. 'QUADRICEPS', 'PECTORALIS MAJOR STERNAL HEAD'"),
+	wger_id: z.number().optional().describe("From wger: exercise id in the wger catalogue, e.g. 371 (Leg Press). New plans must include it — save-session rejects training files whose exercises lack one"),
+	bodyPart: z.string().optional().describe("wger category, e.g. 'CHEST', 'LEGS'"),
+	equipment: z.string().optional().describe("Equipment from wger, e.g. 'Barbell, Bench', 'none (bodyweight exercise)'"),
+	target: z.string().optional().describe("Target muscles from wger, e.g. 'QUADRICEPS', 'GLUTES'"),
 });
 
 export const DayType = z.object({
@@ -111,7 +108,7 @@ export const Session = z.object({
 	scheduling_note: z.string().optional().describe("Note about scheduling, e.g. 'Must be 48h after sport'"),
 	estimated_duration_min: z.number().optional().describe("Estimated session duration in minutes"),
 	exercises: z.array(Exercise).optional()
-		.describe("Working exercises from ExerciseDB only. Order: compound lifts first, accessories after."),
+		.describe("Working exercises from wger's catalogue. Order: compound lifts first, accessories after."),
 	alternating_weeks: z
 		.record(
 			z.string(),
