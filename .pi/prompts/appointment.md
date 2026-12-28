@@ -3,11 +3,13 @@ description: Run a full OpenCoach appointment — intake, analysis, diet + train
 argument-hint: "[<slug>] [--measures|--plan|--import <pdf>]"
 ---
 
+Appointment arguments: `$@` — the first bare word is the athlete slug; empty means the only
+directory under `athletes/`. If the arguments are missing, ask which athlete before anything else.
+
 Run an OpenCoach appointment. Rules and delegation are in `AGENTS.md`; this is the runbook.
 
-Modes: `<slug>` (defaults to the only directory under `athletes/`) plus one of
-no argument = full session; `--measures` = only update measurements;
-`--plan` = only diet/training from existing data; `--import <pdf>` = import first.
+Modes: the slug selects the athlete; an optional `--measures`, `--plan` or `--import <pdf>`
+selects the mode (no mode flag = full session: intake, analysis, plans, commit).
 Every command below takes `--athlete <slug>` — drop it only when `athletes/` holds one athlete.
 
 ## Stage 0 — Intake

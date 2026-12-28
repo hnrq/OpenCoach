@@ -1,6 +1,9 @@
 ---
 description: Set up or update your coaching profile (name, gender, birth date, height, sport goal)
+argument-hint: "[slug]"
 ---
+
+Athlete: `$1` — empty means the only directory under `athletes/`.
 
 Run the profile setup script to create or update `athletes/<slug>/profile.json`:
 
