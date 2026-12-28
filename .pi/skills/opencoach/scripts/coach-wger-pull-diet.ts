@@ -73,7 +73,8 @@ async function main() {
   const athlete = athletePaths();
   const profile = fs.existsSync(athlete.profile) ? JSON.parse(fs.readFileSync(athlete.profile, "utf8")) : {};
 
-  const plans = await fetchAll("nutritionplan/");
+  // One call returns plans with meals and their items (each item carries ingredient + ingredient_obj).
+  const plans = await fetchAll("nutritionplaninfo/");
   if (plans.length === 0) {
     console.error("No nutrition plans in wger for this athlete.");
     process.exit(1);
@@ -97,10 +98,9 @@ async function main() {
       if (typeof id === "number") idToFood.set(id, food);
     }
   }
-  const ingredientName = async (id: number): Promise<string> => {
+  const ingredientName = async (id: number, obj?: any): Promise<string> => {
     if (idToFood.has(id)) return idToFood.get(id)!;
-    const ing = await api("GET", `ingredient/${id}/`);
-    const name = String(ing?.name ?? `ingredient-${id}`).toLowerCase();
+    const name = String(obj?.name ?? `ingredient-${id}`).toLowerCase();
     idToFood.set(id, name);
     return name;
   };
@@ -113,23 +113,28 @@ async function main() {
   for (const plan of sorted) {
     const { label, days } = parseDescription(plan.description);
     const key = slugKey(label, used);
-    const meals = await fetchAll(`meal/?plan=${plan.id}`);
+    const meals = [...(plan.meals ?? [])];
     // wger's meal.order comes back flat (all 1) — uuid v7 ids are insertion-ordered
     meals.sort((a: any, b: any) => String(a.id).localeCompare(String(b.id)));
 
     const meal_templates: any[] = [];
     for (const meal of meals) {
-      const items = (await fetchAll(`mealitem/?meal=${meal.id}`)).sort(
+      const items = [...(meal.meal_items ?? [])].sort(
         (a: any, b: any) => (a.order ?? 0) - (b.order ?? 0),
       );
       const ingredients: any[] = [];
       for (const it of items) {
-        const food = await ingredientName(Number(it.ingredient));
+        const ingId = Number(it.ingredient);
+        const food = await ingredientName(ingId, it.ingredient_obj);
         const grams = Math.round(Number(it.amount));
-        ingredients.push({ food, grams });
+        ingredients.push({ food, grams, wger_id: ingId });
         totalItems++;
       }
-      meal_templates.push({ title: meal.name, ingredients });
+      meal_templates.push({
+        title: meal.name,
+        ...(meal.time ? { time: String(meal.time).slice(0, 5) } : {}),
+        ingredients,
+      });
       totalMeals++;
     }
 

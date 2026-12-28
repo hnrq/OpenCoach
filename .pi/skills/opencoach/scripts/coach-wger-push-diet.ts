@@ -100,7 +100,7 @@ async function main() {
       if (typeof template === "string") continue;
       for (const ing of template.ingredients ?? []) {
         items++;
-        if (ingredients[norm(ing.food)]) matchedItems++;
+        if (typeof ing.wger_id === "number" || ingredients[norm(ing.food)]) matchedItems++;
         else unmatched.add(ing.food);
       }
     }
@@ -149,10 +149,11 @@ async function main() {
         plan: created.id,
         order: order + 1,
         name: clip(template.title ?? `Meal ${order + 1}`, 25),
+        ...(template.time ? { time: template.time } : {}),
       });
       mealCount++;
       for (const [itemOrder, ing] of (template.ingredients ?? []).entries()) {
-        const ingredientId = ingredients[norm(ing.food)];
+        const ingredientId = typeof ing.wger_id === "number" ? ing.wger_id : ingredients[norm(ing.food)];
         if (!ingredientId) continue;
         await api("POST", "mealitem/", {
           meal: meal.id,

@@ -42,11 +42,13 @@ export const SportContext = z.object({
 export const Ingredient = z.object({
 	food: z.string().describe("Food name — must be from the primary list in athlete-notes.md → Food Preferences"),
 	grams: z.number().positive().describe("Quantity in grams"),
+	wger_id: z.number().optional().describe("wger ingredient id (e.g. 2196 chicken breast) — skips the wger-ingredients.json name lookup when present"),
 });
 
 export const MealTemplate = z.object({
-	title: z.string().describe("Meal slot name, e.g. 'Breakfast', 'Pre-workout', 'Post-sport dinner'"),
+	title: z.string().max(25).describe("Meal slot name, e.g. 'Breakfast', 'Pre-workout', 'Post-sport dinner'. wger caps meal names at 25 chars"),
 	timing: z.string().optional().describe("When to eat relative to training, e.g. '60–120 min pre-sport'"),
+	time: z.string().regex(/^\d{2}:\d{2}$/).optional().describe("Clock time HH:MM → wger meal.time"),
 	ingredients: z.array(Ingredient).describe("Ingredients with gram quantities"),
 });
 
@@ -59,18 +61,23 @@ export const Meal = z.object({
 
 export const Exercise = z.object({
 	name: z.string().describe("Exercise name exactly as returned by wger's catalogue"),
-	warmup_sets: z.array(WarmupSet).optional().describe("Progressive warmup sets before working sets"),
-	working_sets: z.number().optional().describe("Legacy field — use sets instead"),
-	sets: z.number().optional().describe("Number of working sets"),
+	wger_id: z.number().optional().describe("wger exercise id (e.g. 371 Leg Press). Required on new plans — save-session rejects training files whose exercises lack one"),
+	type: z.enum(["normal", "warmup", "dropset", "myo", "partial", "forced", "tut", "iso", "jump"]).optional()
+		.describe("wger slot-entry type; default 'normal'. Use 'warmup' for warmup sets, 'dropset'/'myo' for intensification techniques"),
+	warmup_sets: z.array(WarmupSet).optional().describe("Progressive warmup sets before working sets → pushed as a warmup slot entry"),
+	sets: z.number().optional().describe("Number of working sets → sets-config"),
 	reps: z.union([z.string(), z.number()]).optional()
-		.describe("Rep target. Use string for ranges ('6-8'), number for fixed (8)"),
+		.describe("Rep target → repetitions-config. A range '10-12' is pushed as repetitions-config 10 + max-repetitions-config 12"),
 	rpe: z.union([z.string(), z.number()]).optional()
-		.describe("RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8"),
-	note: z.string().optional().describe("Coaching cue for the athlete, e.g. 'Drive knees out at bottom'"),
-	wger_id: z.number().optional().describe("From wger: exercise id in the wger catalogue, e.g. 371 (Leg Press). New plans must include it — save-session rejects training files whose exercises lack one"),
-	bodyPart: z.string().optional().describe("wger category, e.g. 'CHEST', 'LEGS'"),
-	equipment: z.string().optional().describe("Equipment from wger, e.g. 'Barbell, Bench', 'none (bodyweight exercise)'"),
-	target: z.string().optional().describe("Target muscles from wger, e.g. 'QUADRICEPS', 'GLUTES'"),
+		.describe("RPE target → rir-config (RiR = 10 - RPE). A range '7-8' is pushed as rir 2 + max-rir 3. Main lifts 7–8, accessories 7–8"),
+	rest_s: z.number().optional().describe("Rest between sets in seconds → rest-config (wger caps this at 1800)"),
+	weight_kg: z.number().optional().describe("Starting load in kg → weight-config (iteration 1)"),
+	note: z.string().optional().describe("Coaching cue → wger slot comment (200 chars max; longer text is clipped)"),
+	// Derived from wger_id — informational, not needed for the push
+	bodyPart: z.string().optional().describe("wger category, e.g. 'CHEST', 'LEGS' (derived from wger_id)"),
+	equipment: z.string().optional().describe("Equipment from wger (derived from wger_id)"),
+	target: z.string().optional().describe("Target muscles from wger (derived from wger_id)"),
+	working_sets: z.number().optional().describe("Legacy field — use sets instead"),
 });
 
 export const DayType = z.object({
@@ -103,10 +110,11 @@ export const DayType = z.object({
 
 export const Session = z.object({
 	id: z.string().optional().describe("Optional identifier for the session"),
-	day: z.string().describe("Session label, used as the wger day name, e.g. 'Pull A', 'Lower A'"),
+	day: z.string().max(20).describe("Session label, used as the wger day name, e.g. 'Pull A', 'Lower A'. wger caps day names at 20 chars"),
 	focus: z.string().optional().describe("Session label, e.g. 'Upper Body Push', 'Legs', 'Full Body'"),
 	scheduling_note: z.string().optional().describe("Note about scheduling, e.g. 'Must be 48h after sport'"),
 	estimated_duration_min: z.number().optional().describe("Estimated session duration in minutes"),
+	is_rest: z.boolean().optional().describe("wger rest day — occupies a slot in the sequence and has no exercises"),
 	exercises: z.array(Exercise).optional()
 		.describe("Working exercises from wger's catalogue. Order: compound lifts first, accessories after."),
 	alternating_weeks: z

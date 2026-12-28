@@ -144,6 +144,25 @@ const toNumber = (value: unknown): number | null => {
   return match ? Number(match[0].replace(",", ".")) : null;
 };
 
+/** "8-12" -> [8, 12]; "10" -> [10, null]; null -> [null, null]. */
+const toRange = (value: unknown): [number | null, number | null] => {
+  if (typeof value === "number") return [value, null];
+  if (typeof value !== "string") return [null, null];
+  const nums = value.match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", "."))) ?? [];
+  if (nums.length === 0) return [null, null];
+  if (nums.length === 1) return [nums[0], null];
+  return [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])];
+};
+
+/** RPE -> RiR (10 - RPE). A range gives [minRir, maxRir] = [10 - maxRpe, 10 - minRpe]. */
+const rpeToRirRange = (value: unknown): [number | null, number | null] => {
+  const [lo, hi] = toRange(value);
+  if (lo === null) return [null, null];
+  if (hi === null) return [lo <= 10 ? 10 - lo : null, null];
+  if (lo > 10 || hi > 10) return [null, null];
+  return [10 - hi, 10 - lo];
+};
+
 async function main() {
   const file = path.join(athletePaths().drafts, `training-${date}.json`);
   if (!fs.existsSync(file)) {
@@ -152,8 +171,8 @@ async function main() {
   }
   const plan = JSON.parse(fs.readFileSync(file, "utf8"));
   const allSessions: any[] = plan.sessions ?? [];
-  // Empty sessions (no exercises) are not pushed: wger renders them as empty days.
-  const sessions = allSessions.filter((s) => (s.exercises ?? []).length > 0);
+  // Empty non-rest sessions are not pushed: wger renders them as empty days. Rest days are kept.
+  const sessions = allSessions.filter((s) => (s.exercises ?? []).length > 0 || s.is_rest === true);
   const emptySessions = allSessions.length - sessions.length;
   if (sessions.length === 0) {
     console.error("Plan has no sessions with exercises — nothing to push.");
@@ -225,7 +244,8 @@ async function main() {
       routine: routine.id,
       order: dayOrder + 1,
       name: String(session.day ?? `day ${dayOrder + 1}`).slice(0, 20),
-      description: [session.focus, session.scheduling_note].filter(Boolean).join(" — ").slice(0, 200),
+      description: [session.focus, session.scheduling_note].filter(Boolean).join(" — ").slice(0, 1000),
+      is_rest: session.is_rest === true,
       // The routine is not tied to weekdays: a day stays active until a session is logged.
       need_logs_to_advance: true,
     });
@@ -235,33 +255,41 @@ async function main() {
       const exerciseId = resolve(exercise, index, aliases)?.id;
       if (!exerciseId) continue;
       created++;
-      const slot = await api("POST", "slot/", { day: day.id, order: order + 1 });
       const warmup = (exercise.warmup_sets ?? [])
         .map((w: any) => `${w.reps}×${w.load}`)
         .join(" / ");
-      const comment = [
-        exercise.name,
-        warmup ? `W: ${warmup}` : "",
-        exercise.reps !== undefined ? `reps ${exercise.reps}` : "",
-        exercise.rpe !== undefined ? `RPE ${exercise.rpe}` : "",
-        exercise.note ?? "",
-      ]
-        .filter(Boolean)
-        .join(" · ")
-        .slice(0, 100);
+      // wger slot comment holds the coaching note (200 chars); the slot-entry comment the warmup text (100).
+      const slot = await api("POST", "slot/", {
+        day: day.id,
+        order: order + 1,
+        comment: String(exercise.note ?? "").slice(0, 200),
+      });
       const entry = await api("POST", "slot-entry/", {
         slot: slot.id,
         exercise: exerciseId,
         order: 1,
-        type: "normal",
-        comment,
+        type: exercise.type ?? "normal",
+        comment: warmup ? `W: ${warmup}`.slice(0, 100) : "",
       });
       const sets = toNumber(exercise.sets);
       if (sets) await api("POST", "sets-config/", { slot_entry: entry.id, iteration: 1, value: sets });
-      const reps = toNumber(exercise.reps);
-      if (reps) await api("POST", "repetitions-config/", { slot_entry: entry.id, iteration: 1, value: reps });
-      const rpe = toNumber(exercise.rpe);
-      if (rpe && rpe <= 10) await api("POST", "rir-config/", { slot_entry: entry.id, iteration: 1, value: 10 - rpe });
+
+      const [repsMin, repsMax] = toRange(exercise.reps);
+      if (repsMin !== null)
+        await api("POST", "repetitions-config/", { slot_entry: entry.id, iteration: 1, value: repsMin });
+      if (repsMax !== null)
+        await api("POST", "max-repetitions-config/", { slot_entry: entry.id, iteration: 1, value: repsMax });
+
+      const [rirMin, rirMax] = rpeToRirRange(exercise.rpe);
+      if (rirMin !== null)
+        await api("POST", "rir-config/", { slot_entry: entry.id, iteration: 1, value: rirMin });
+      if (rirMax !== null)
+        await api("POST", "max-rir-config/", { slot_entry: entry.id, iteration: 1, value: rirMax });
+
+      if (typeof exercise.rest_s === "number")
+        await api("POST", "rest-config/", { slot_entry: entry.id, iteration: 1, value: Math.min(exercise.rest_s, 1800) });
+      if (typeof exercise.weight_kg === "number")
+        await api("POST", "weight-config/", { slot_entry: entry.id, iteration: 1, value: exercise.weight_kg });
     }
     console.log(`  day "${day.name}" #${day.id} with ${created}/${entries.length} exercises`);
   }

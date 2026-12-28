@@ -46,9 +46,7 @@ function parseComment(comment: string) {
   const out: { name?: string; warmup?: { reps: number; load: string }[]; reps?: string; rpe?: string; note?: string } = {};
   const rest: string[] = [];
   for (const part of parts) {
-    if (out.name === undefined) {
-      out.name = part;
-    } else if (part.startsWith("W: ")) {
+    if (part.startsWith("W: ")) {
       out.warmup = part.slice(3).split(" / ").flatMap((w) => {
         const m = w.match(/^(\d+)\s*[×x]\s*(.+)$/);
         return m ? [{ reps: Number(m[1]), load: m[2].trim() }] : [];
@@ -57,6 +55,9 @@ function parseComment(comment: string) {
       out.reps = part.slice(5).trim();
     } else if (part.startsWith("RPE ")) {
       out.rpe = part.slice(4).trim();
+    } else if (out.name === undefined) {
+      // legacy comment layout started with the exercise name
+      out.name = part;
     } else {
       rest.push(part);
     }
@@ -97,8 +98,9 @@ async function main() {
   }
   const outPath = val("--out") ?? path.join(athlete.drafts, `training-${date}.json`);
 
-  // 2. Days → slots → slot entries
-  const days = (await fetchAll(`day/?routine=${routine.id}`)).sort((a: any, b: any) => a.order - b.order);
+  // 2. The whole routine in one call: GET /api/v2/routine/{id}/structure/
+  const structure = await api("GET", `routine/${routine.id}/structure/`);
+  const days = [...(structure.days ?? [])].sort((a: any, b: any) => a.order - b.order);
   if (days.length === 0) {
     console.error(`Routine #${routine.id} has no days.`);
     process.exit(1);
@@ -112,20 +114,46 @@ async function main() {
   const sessions: any[] = [];
   let totalExercises = 0;
   for (const day of days) {
-    const slots = (await fetchAll(`slot/?day=${day.id}`)).sort((a: any, b: any) => a.order - b.order);
+    const slots = [...(day.slots ?? [])].sort((a: any, b: any) => a.order - b.order);
     const exercises: any[] = [];
     for (const slot of slots) {
-      const entries = await fetchAll(`slot-entry/?slot=${slot.id}`);
-      for (const entry of entries) {
+      for (const entry of slot.entries ?? []) {
         const info = await getInfo(entry.exercise);
         const comment = parseComment(entry.comment);
-        const setsCfg = (await fetchAll(`sets-config/?slot_entry=${entry.id}`))[0];
-        const repsCfg = (await fetchAll(`repetitions-config/?slot_entry=${entry.id}`))[0];
-        const rirCfg = (await fetchAll(`rir-config/?slot_entry=${entry.id}`))[0];
+        const first = (cfg: any[] | undefined) => (cfg && cfg.length ? cfg[0] : null);
+        const setsCfg = first(entry.set_nr_configs);
+        const repsCfg = first(entry.repetitions_configs);
+        const maxRepsCfg = first(entry.max_repetitions_configs);
+        const rirCfg = first(entry.rir_configs);
+        const maxRirCfg = first(entry.max_rir_configs);
+        const restCfg = first(entry.rest_configs);
+        const weightCfg = first(entry.weight_configs);
+
+        const repMin = repsCfg ? Number(repsCfg.value) : null;
+        const repMax = maxRepsCfg ? Number(maxRepsCfg.value) : null;
+        const reps =
+          comment.reps ??
+          (repMin !== null && repMax !== null
+            ? `${repMin}-${repMax}`
+            : repMin !== null
+              ? String(repMin)
+              : undefined);
+
+        const rir = rirCfg && rirCfg.value !== null ? Number(rirCfg.value) : null;
+        const maxRir = maxRirCfg && maxRirCfg.value !== null ? Number(maxRirCfg.value) : null;
+        const rpe =
+          comment.rpe ??
+          (rir !== null && maxRir !== null
+            ? `${10 - maxRir}-${10 - rir}`
+            : rir !== null
+              ? String(10 - rir)
+              : undefined);
 
         const ex: any = {
           name: englishName(info),
           wger_id: entry.exercise,
+          ...(entry.type && entry.type !== "normal" ? { type: entry.type } : {}),
+          ...(slot.comment ? { note: String(slot.comment) } : comment.note ? { note: comment.note } : {}),
           bodyPart: String(info?.category?.name ?? "").toUpperCase(),
           equipment:
             (info?.equipment ?? []).map((e: any) => e.name).join(", ") || "none (bodyweight exercise)",
@@ -135,9 +163,10 @@ async function main() {
             .join(", ")
             .toUpperCase(),
           sets: setsCfg ? Number(setsCfg.value) : undefined,
-          reps: comment.reps ?? (repsCfg ? String(Number(repsCfg.value)) : undefined),
-          rpe: comment.rpe ?? (rirCfg && rirCfg.value !== null ? String(10 - Number(rirCfg.value)) : undefined),
-          note: comment.note,
+          reps,
+          rpe,
+          ...(restCfg && restCfg.value !== null ? { rest_s: Number(restCfg.value) } : {}),
+          ...(weightCfg && weightCfg.value !== null ? { weight_kg: Number(weightCfg.value) } : {}),
         };
         if (comment.warmup?.length) ex.warmup_sets = comment.warmup;
         for (const k of ["bodyPart", "equipment", "target", "sets", "reps", "rpe", "note"]) {
@@ -157,6 +186,7 @@ async function main() {
       day: focus,
       focus,
       ...(note ? { scheduling_note: note } : {}),
+      ...(day.is_rest ? { is_rest: true } : {}),
       exercises,
     });
   }
