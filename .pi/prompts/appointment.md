@@ -5,6 +5,7 @@ argument-hint: "[<slug>] [--measures|--plan|--import <pdf>]"
 
 Appointment arguments: `$@` — the first bare word is the athlete slug; empty means the only
 directory under `athletes/`. If the arguments are missing, ask which athlete before anything else.
+Replace every `<slug>` in the commands below with that slug.
 
 Run an OpenCoach appointment. Rules and delegation are in `AGENTS.md`; this is the runbook.
 
