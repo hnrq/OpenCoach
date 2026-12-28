@@ -126,9 +126,11 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - **Michaels is mandatory**: protein ≥ 2.2 g/kg LBM, fats ≥ 0.8 g/kg, Energy Availability
   never below 30 kcal/kg FFM/day.
 - **Full exercise detail** in every training session: name, sets, reps, RPE, coaching note.
-- **Exercise data** comes from the ExerciseDB MCP (`RAPIDAPI_KEY`). No hardcoded library.
-  Every exercise records the `exerciseId` it returned — `save-session` rejects training files
-  whose exercises lack one (`--allow-missing-exercise-ids` only for legacy imports).
+- **Exercise data** comes from wger's own catalogue (`/api/v2/exerciseinfo/`, cached in
+  `.pi/context/coaching/lookup/wger-exercises.json`). No hardcoded library. Every exercise
+  records the `wger_id` it came from — `save-session` rejects training files whose exercises
+  lack a `wger_id` (or a legacy ExerciseDB `exerciseId`; `--allow-missing-exercise-ids` only
+  for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
 - **wger is the store**: measurements, nutrition plans and routines live in wger
   (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only

@@ -1,16 +1,66 @@
 {
-  "apple": { "id": 2191, "note": "Open Food Facts generic apple, 52 kcal/100g" },
-  "banana": { "id": 2192, "note": "Open Food Facts banana, 89 kcal/100g" },
-  "beans": { "id": 2193, "note": "Open Food Facts cooked beans, 100 kcal/100g" },
-  "bread": { "id": 2194, "note": "Open Food Facts white bread, 266 kcal/100g" },
-  "cheese": { "id": 2195, "note": "Open Food Facts cheese, 300 kcal/100g" },
-  "chicken breast": { "id": 2196, "note": "Open Food Facts chicken breast, 165 kcal/100g" },
-  "eggs": { "id": 2197, "note": "Open Food Facts eggs, 141 kcal/100g" },
-  "granola": { "id": 2198, "note": "Open Food Facts granola, 481 kcal/100g" },
-  "grape juice": { "id": 2199, "note": "Open Food Facts grape juice, 58 kcal/100g" },
-  "kefir": { "id": 2200, "note": "Open Food Facts kefir, 63 kcal/100g" },
-  "milk": { "id": 2201, "note": "Open Food Facts whole milk, 60 kcal/100g" },
-  "rice": { "id": 2202, "note": "Open Food Facts cooked white rice, 124 kcal/100g" },
-  "tapioca starch": { "id": 2203, "note": "Open Food Facts tapioca starch, 350 kcal/100g" },
-  "whey isolate": { "id": 2204, "note": "Open Food Facts whey isolate, 380 kcal/100g" }
+  "apple": {
+    "id": 2191,
+    "note": "Open Food Facts generic apple, 52 kcal/100g"
+  },
+  "banana": {
+    "id": 2192,
+    "note": "Open Food Facts banana, 89 kcal/100g"
+  },
+  "beans": {
+    "id": 2193,
+    "note": "Open Food Facts cooked beans, 100 kcal/100g"
+  },
+  "beet": {
+    "id": 2205,
+    "note": "USDA beet, 43 kcal/100g"
+  },
+  "bread": {
+    "id": 2194,
+    "note": "Open Food Facts white bread, 266 kcal/100g"
+  },
+  "cheese": {
+    "id": 2195,
+    "note": "Open Food Facts cheese, 300 kcal/100g"
+  },
+  "chicken breast": {
+    "id": 2196,
+    "note": "Open Food Facts chicken breast, 165 kcal/100g"
+  },
+  "eggs": {
+    "id": 2197,
+    "note": "Open Food Facts eggs, 141 kcal/100g"
+  },
+  "granola": {
+    "id": 2198,
+    "note": "Open Food Facts granola, 481 kcal/100g"
+  },
+  "grape juice": {
+    "id": 2199,
+    "note": "Open Food Facts grape juice, 58 kcal/100g"
+  },
+  "kefir": {
+    "id": 2200,
+    "note": "Open Food Facts kefir, 63 kcal/100g"
+  },
+  "milk": {
+    "id": 2201,
+    "note": "Open Food Facts whole milk, 60 kcal/100g"
+  },
+  "orange": {
+    "id": 2180,
+    "note": "USDA oranges, raw, all commercial varieties, 47 kcal/100g"
+  },
+  "rice": {
+    "id": 2202,
+    "note": "Open Food Facts cooked white rice, 124 kcal/100g"
+  },
+  "tapioca starch": {
+    "id": 2203,
+    "note": "Open Food Facts tapioca starch, 350 kcal/100g"
+  },
+  "whey isolate": {
+    "id": 2204,
+    "note": "Open Food Facts whey isolate, 380 kcal/100g"
+  }
 }

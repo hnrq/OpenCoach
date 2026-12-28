@@ -67,11 +67,13 @@ export const Exercise = z.object({
 	rpe: z.union([z.string(), z.number()]).optional()
 		.describe("RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8"),
 	note: z.string().optional().describe("Coaching cue for the athlete, e.g. 'Drive knees out at bottom'"),
-	// ExerciseDB fields — optional since legacy files won't have them
-	exerciseId: z.string().optional().describe("From ExerciseDB: exerciseId returned by Get_Exercises, e.g. 'exr_41n2hxnFMotsXTj3'. New plans must include it — save-session rejects training files whose exercises lack it"),
-	bodyPart: z.string().optional().describe("From ExerciseDB: first element of the uppercase bodyParts array, e.g. 'CHEST', 'THIGHS'"),
-	equipment: z.string().optional().describe("From ExerciseDB: first element of the uppercase equipments array, e.g. 'BARBELL', 'BODY WEIGHT'"),
-	target: z.string().optional().describe("From ExerciseDB: first element of the uppercase targetMuscles array, e.g. 'PECTORALIS MAJOR STERNAL HEAD', 'BICEPS BRACHII'"),
+	// wger is the exercise source. wger_id is required on new plans.
+	wger_id: z.number().optional().describe("From wger: exercise id in the wger catalogue, e.g. 371 (Leg Press). New plans must include it — save-session rejects training files whose exercises lack either wger_id or exerciseId"),
+	// ExerciseDB fields — kept only for legacy files
+	exerciseId: z.string().optional().describe("Legacy ExerciseDB id (e.g. 'exr_41n2hxnFMotsXTj3'). Prefer wger_id — wger is the exercise source."),
+	bodyPart: z.string().optional().describe("Body part / category, e.g. 'CHEST', 'THIGHS'"),
+	equipment: z.string().optional().describe("Equipment from wger / ExerciseDB, e.g. 'BARBELL', 'BODY WEIGHT'"),
+	target: z.string().optional().describe("Target muscles, e.g. 'QUADRICEPS', 'PECTORALIS MAJOR STERNAL HEAD'"),
 });
 
 export const DayType = z.object({

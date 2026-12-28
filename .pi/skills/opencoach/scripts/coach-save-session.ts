@@ -42,19 +42,19 @@ function resolvePath(type: SessionType, date: string): string {
 }
 
 /**
- * Every exercise in a new training plan must carry the exerciseId ExerciseDB returned.
- * Without it a plan cannot be traced to the API, so an invented exercise library passes unnoticed.
+ * Every exercise in a new training plan must carry a wger exercise id (or a legacy ExerciseDB id).
+ * Without it a plan cannot be traced to the catalogue, so an invented exercise library passes unnoticed.
  * Returns one line per session that has exercises missing an id.
  */
 function missingExerciseIdProblems(data: unknown): string[] {
 	const sessions = (data as { sessions?: unknown }).sessions;
 	if (!Array.isArray(sessions)) return [];
 	const problems: string[] = [];
+	const hasId = (e: any) =>
+		typeof e?.wger_id === "number" || (typeof e?.exerciseId === "string" && e.exerciseId.trim() !== "");
 	const collect = (list: unknown): string[] =>
 		Array.isArray(list)
-			? list
-					.filter((e: any) => typeof e?.exerciseId !== "string" || e.exerciseId.trim() === "")
-					.map((e: any) => e?.name ?? "(unnamed exercise)")
+			? list.filter((e: any) => !hasId(e)).map((e: any) => e?.name ?? "(unnamed exercise)")
 			: [];
 	for (const session of sessions as any[]) {
 		const missing = [...collect(session?.exercises)];
@@ -102,9 +102,9 @@ function saveOne(type: SessionType, sourcePath: string, targetPath: string, allo
 	if (type === "training" && !allowMissingExerciseIds) {
 		const problems = missingExerciseIdProblems(data);
 		if (problems.length > 0) {
-			console.error(`  ✗ training: exercises without an ExerciseDB exerciseId:`);
+			console.error(`  ✗ training: exercises without a wger_id (or exerciseId):`);
 			for (const problem of problems) console.error(`      ${problem}`);
-			console.error(`      Fix: call the exercisedb MCP Get_Exercises and copy each exerciseId into the file.`);
+			console.error(`      Fix: look the exercise up in wger (/api/v2/exerciseinfo/) and copy its id into wger_id.`);
 			console.error(`      Saving a legacy/untraceable plan on purpose: add --allow-missing-exercise-ids.`);
 			return false;
 		}

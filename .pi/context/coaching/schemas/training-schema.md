@@ -4,19 +4,20 @@
 
 _Object containing the following properties:_
 
-| Property        | Description                                                                                                                                                                 | Type                                       |
-| :-------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :----------------------------------------- |
-| **`name`** (\*) | Exercise name exactly as returned by ExerciseDB API                                                                                                                         | `string`                                   |
-| `warmup_sets`   | Progressive warmup sets before working sets                                                                                                                                 | _Array of_ [WarmupSet](#warmupset) _items_ |
-| `working_sets`  | Legacy field — use sets instead                                                                                                                                             | `number`                                   |
-| `sets`          | Number of working sets                                                                                                                                                      | `number`                                   |
-| `reps`          | Rep target. Use string for ranges ('6-8'), number for fixed (8)                                                                                                             | `string \| number`                         |
-| `rpe`           | RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8                                                                                                | `string \| number`                         |
-| `note`          | Coaching cue for the athlete, e.g. 'Drive knees out at bottom'                                                                                                              | `string`                                   |
-| `exerciseId`    | From ExerciseDB: exerciseId returned by Get_Exercises, e.g. 'exr_41n2hxnFMotsXTj3'. New plans must include it — save-session rejects training files whose exercises lack it | `string`                                   |
-| `bodyPart`      | From ExerciseDB: first element of the uppercase bodyParts array, e.g. 'CHEST', 'THIGHS'                                                                                     | `string`                                   |
-| `equipment`     | From ExerciseDB: first element of the uppercase equipments array, e.g. 'BARBELL', 'BODY WEIGHT'                                                                             | `string`                                   |
-| `target`        | From ExerciseDB: first element of the uppercase targetMuscles array, e.g. 'PECTORALIS MAJOR STERNAL HEAD', 'BICEPS BRACHII'                                                 | `string`                                   |
+| Property        | Description                                                                                                                                                                           | Type                                       |
+| :-------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :----------------------------------------- |
+| **`name`** (\*) | Exercise name exactly as returned by ExerciseDB API                                                                                                                                   | `string`                                   |
+| `warmup_sets`   | Progressive warmup sets before working sets                                                                                                                                           | _Array of_ [WarmupSet](#warmupset) _items_ |
+| `working_sets`  | Legacy field — use sets instead                                                                                                                                                       | `number`                                   |
+| `sets`          | Number of working sets                                                                                                                                                                | `number`                                   |
+| `reps`          | Rep target. Use string for ranges ('6-8'), number for fixed (8)                                                                                                                       | `string \| number`                         |
+| `rpe`           | RPE target. Use string for ranges ('7–8'). Main lifts: 7–8, Accessories: 7–8                                                                                                          | `string \| number`                         |
+| `note`          | Coaching cue for the athlete, e.g. 'Drive knees out at bottom'                                                                                                                        | `string`                                   |
+| `wger_id`       | From wger: exercise id in the wger catalogue, e.g. 371 (Leg Press). New plans must include it — save-session rejects training files whose exercises lack either wger_id or exerciseId | `number`                                   |
+| `exerciseId`    | Legacy ExerciseDB id (e.g. 'exr_41n2hxnFMotsXTj3'). Prefer wger_id — wger is the exercise source.                                                                                     | `string`                                   |
+| `bodyPart`      | Body part / category, e.g. 'CHEST', 'THIGHS'                                                                                                                                          | `string`                                   |
+| `equipment`     | Equipment from wger / ExerciseDB, e.g. 'BARBELL', 'BODY WEIGHT'                                                                                                                       | `string`                                   |
+| `target`        | Target muscles, e.g. 'QUADRICEPS', 'PECTORALIS MAJOR STERNAL HEAD'                                                                                                                    | `string`                                   |
 
 _(\*) Required._
 
