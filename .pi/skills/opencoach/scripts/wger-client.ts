@@ -36,7 +36,7 @@ export async function api(method: string, endpoint: string, body?: unknown): Pro
 
 export async function fetchAll(endpoint: string): Promise<any[]> {
   const rows: any[] = [];
-  let url: string | null = `${WGER_URL}/api/v2/${endpoint}?limit=200`;
+  let url: string | null = `${WGER_URL}/api/v2/${endpoint}${endpoint.includes("?") ? "&" : "?"}limit=200`;
   while (url) {
     const res = await fetch(url, { headers: AUTH() });
     if (!res.ok) throw new Error(`GET ${endpoint} → ${res.status}`);

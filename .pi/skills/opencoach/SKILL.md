@@ -29,6 +29,10 @@ Coordinate the OpenCoach lifecycle:
 - `update-profile-from-appointment --date YYYY-MM-DD`: Preview/apply preference changes to profile.json.
 - `wger-push [--date] [--apply] [--candidates] [--refresh]`: Push `athletes/<slug>/.drafts/training-<date>.json` into wger as a routine day-by-day (empty sessions skipped; warmup sets go into the slot comment). Dry run by default; `--apply` writes and removes the draft. Needs `WGER_URL` + `WGER_TOKEN` (or `~/.config/opencoach/athletes/<slug>.token`). Name→wger mappings live in `.pi/context/coaching/lookup/wger-aliases.json`.
 - `wger-push-diet [--date] [--apply]`: Push `athletes/<slug>/.drafts/diet-<date>.json` as one wger nutrition plan per `day_types` entry (goals from `total_targets`, meals from `meal_templates`, ingredients from `wger-ingredients.json`). `--apply` removes the draft.
+- `wger-pull [--routine <id>] [--date] [--out]`: Pull a wger routine back into `athletes/<slug>/.drafts/training-<date>.json` — every exercise carries its `wger_id` (inverse of `wger-push`).
+- `wger-pull-diet [--date] [--out]`: Pull wger nutrition plans back into `athletes/<slug>/.drafts/diet-<date>.json` (inverse of `wger-push-diet`).
+- `wger-pull-measures [--date] [--history] [--out]`: Pull a wger check-in back into `athletes/<slug>/.drafts/measures-<date>.json` (core metrics, tape sites, skinfolds).
+- `wger-pull-exercises [--out]`: Refresh the cached wger exercise index (`.pi/context/coaching/lookup/wger-exercises.json`).
 - `wger-account <username> [--name "First Last"] [--no-token]`: Create (or look up) a wger athlete account on the wger host over SSH, print its password once, and write its API token to `~/.config/opencoach/athletes/<slug>.token` so the CLI acts as that athlete (the legacy `~/.config/opencoach/wger.token`, read by the wger MCP, is kept in sync). Env: `WGER_SSH_HOST`, `WGER_SSH_KEY`, `WGER_REMOTE_DIR`.
 Valid types for `save-session` and `new-session`: `diet | training | appointment | all`
 
@@ -76,6 +80,10 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── wger-client.ts                        # Shared wger REST client (token, api, measurements)
     ├── coach-wger-push.ts                    # Push a training draft to wger as a routine
     ├── coach-wger-push-diet.ts               # Push a diet draft to wger as nutrition plans
+    ├── coach-wger-pull.ts                    # Pull a wger routine into a training draft
+    ├── coach-wger-pull-diet.ts               # Pull wger nutrition plans into a diet draft
+    ├── coach-wger-pull-measures.ts           # Pull wger measurements into a measures JSON
+    ├── coach-wger-pull-exercises.ts          # Refresh the cached wger exercise index
     ├── coach-wger-account.ts                 # Create a wger athlete account + set active token
     ├── coach-checkin.ts                      # Interactive check-in → wger measurements
     ├── coach-setup-profile.ts                # Profile initialization

@@ -68,6 +68,22 @@ case $COMMAND in
     # Usage: opencoach wger-push-diet [--date YYYY-MM-DD] [--apply]
     bun run "$SCRIPTS_DIR/coach-wger-push-diet.ts" "$@"
     ;;
+  wger-pull)
+    # Usage: opencoach wger-pull [--routine <id>] [--date YYYY-MM-DD] [--out <path>]
+    bun run "$SCRIPTS_DIR/coach-wger-pull.ts" "$@"
+    ;;
+  wger-pull-diet)
+    # Usage: opencoach wger-pull-diet [--date YYYY-MM-DD] [--out <path>]
+    bun run "$SCRIPTS_DIR/coach-wger-pull-diet.ts" "$@"
+    ;;
+  wger-pull-measures)
+    # Usage: opencoach wger-pull-measures [--date YYYY-MM-DD] [--history] [--out <path>]
+    bun run "$SCRIPTS_DIR/coach-wger-pull-measures.ts" "$@"
+    ;;
+  wger-pull-exercises)
+    # Usage: opencoach wger-pull-exercises [--out <path>]
+    bun run "$SCRIPTS_DIR/coach-wger-pull-exercises.ts" "$@"
+    ;;
   wger-account)
     # Usage: opencoach wger-account <username> [--name "First Last"] [--no-token]
     bun run "$SCRIPTS_DIR/coach-wger-account.ts" "$@"
@@ -89,6 +105,10 @@ case $COMMAND in
     echo "wger delivery:"
     echo "  wger-push --date YYYY-MM-DD [--apply]       Push training draft to wger (dry run by default)"
     echo "  wger-push-diet --date YYYY-MM-DD [--apply]  Push diet draft to wger (dry run by default)"
+    echo "  wger-pull [--routine <id>]                  Pull a wger routine into a training draft"
+    echo "  wger-pull-diet                              Pull wger nutrition plans into a diet draft"
+    echo "  wger-pull-measures [--date] [--history]     Pull a wger check-in into a measures JSON"
+    echo "  wger-pull-exercises                         Refresh the cached wger exercise index"
     echo "  wger-account <username> [--name ...]        Create wger athlete account + set active token"
     echo ""
     echo "Analysis commands:"
