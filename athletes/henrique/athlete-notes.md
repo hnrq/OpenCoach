@@ -24,6 +24,8 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 - tapioca starch
 - bread
 - grape juice
+- yogurt
+- oats
 
 **Fixed meals** (non-negotiable — appear on every day type unchanged):
 

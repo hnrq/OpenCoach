@@ -45,7 +45,7 @@ Use these together to shape macro targets and carb cycling strategy.
    - **Protein**: Maintain at or above `michaels_floors.protein_floor_g` (strictly 2.2g/kg LBM).
    - **Fats**: Maintain at or above `michaels_floors.fat_floor_g` (strictly 0.8g/kg total weight).
    - **Carbs**: Cycle based on `sport_context.energy_system` and training schedule in `profile.json`.
-   - **Food Selection**: Pull exclusively from the **Food Preferences** section in `athlete-notes.md`. Respect fixed meals listed there.
+   - **Food Selection**: Build every meal from the **Food Preferences** primary list in `athlete-notes.md`. Respect fixed meals listed there. You MAY suggest an additional ingredient that fits a meal — look it up in **wger's ingredient catalogue** (MCP `wger_search_ingredients`), cite its wger id + name + macros, and flag it for Head Coach approval (see `diet-ingredient-constraints.md`).
 
 4. **Safety Check (EA)**:
    - **Energy Availability (EA)** must never drop below **30 kcal/kg FFM/day**.
@@ -75,3 +75,4 @@ Apply the following when distributing macros. Reference the full concept file at
 - EA must never fall below 30 kcal/kg FFM — this is a non-negotiable safety floor.
 - Notes must explain *why* calories were adjusted (e.g., "Weight loss stalled, dropping fats by 10g").
 - Notes must reference the sport goal when relevant (e.g., "Increased training-day carbs — soccer aerobic demands").
+- Any ingredient outside the athlete's primary list must be a wger-sourced suggestion with its wger id, name, macros and a one-line rationale, flagged for Head Coach approval.

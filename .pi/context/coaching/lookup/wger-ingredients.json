@@ -47,6 +47,10 @@
     "id": 2201,
     "note": "Open Food Facts whole milk, 60 kcal/100g"
   },
+  "oats": {
+    "id": 1760,
+    "note": "USDA oats, regular and quick, not fortified, dry, 379 kcal/100g"
+  },
   "orange": {
     "id": 2180,
     "note": "USDA oranges, raw, all commercial varieties, 47 kcal/100g"
@@ -62,5 +66,9 @@
   "whey isolate": {
     "id": 2204,
     "note": "Open Food Facts whey isolate, 380 kcal/100g"
+  },
+  "yogurt": {
+    "id": 99,
+    "note": "USDA yogurt, plain, whole milk, 61 kcal/100g"
   }
 }

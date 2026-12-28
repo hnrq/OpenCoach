@@ -12,7 +12,7 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 
 **Primary ingredient list** (the backbone of every meal plan — no ingredient outside this list without Head Coach approval):
 
-- Proteins: chicken, eggs, cheese
+- Proteins: chicken, eggs, cheese, whey isolate, milk
 - Carbs: rice, beans, bread, tapioca starch
 - Vegetables: mixed vegetables (as served with lunch)
 - Fruits: fruits, at least 2 per day — one should be a vitamin C source
@@ -23,6 +23,7 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 
 **Notes**:
 - Has lipedema — prefers anti-inflammatory foods (2026-12-28)
+- Milk + whey isolate approved for the post-workout shake (2026-12-28)
 - At least 2 fruits per day, one with vitamin C (2026-12-28)
 
 ---
