@@ -46,7 +46,12 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
 1. **Intake** — profile must exist and today's measurements must be in wger:
    ```bash
    A=athletes/<slug>   # omit --athlete below when only one athlete exists
-   [ -f $A/profile.json ] || pnpm opencoach --athlete <slug> setup-profile
+   # New athlete: no $A/profile.json yet. setup-profile is an interactive form the coach
+   # cannot drive, so collect the fields in conversation (name, gender, birth_date,
+   # height_cm, sport_goal, target_weight_kg, training_schedule) and write $A/profile.json
+   # directly in the shape coach-setup-profile.ts writes.
+   cat $A/profile.json
+   pnpm opencoach --athlete <slug> setup-notes   # if $A/athlete-notes.md is missing
    # measurements live in wger — if analyze-progress below shows a Latest date before today, run:
    pnpm opencoach --athlete <slug> checkin
    ```
@@ -75,14 +80,15 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
 5. **Commit** — apply `preferences_delta` to `athletes/<slug>/athlete-notes.md`, write
    `athletes/<slug>/appointments/appointment-YYYY-MM-DD.json` (see below), then:
    ```bash
-   pnpm opencoach save-session all --date $(date +%F)
-   pnpm opencoach wger-push --date $(date +%F) --apply        # training draft → wger (draft removed)
-   pnpm opencoach wger-push-diet --date $(date +%F) --apply   # diet draft → wger (draft removed)
-   pnpm opencoach new-session appointment --date $(date +%F)
-   pnpm opencoach save-session appointment --date $(date +%F)
-   pnpm opencoach commit-session --date $(date +%F)
-   git commit -m "session: $(date +%F)"
-   pnpm opencoach update-profile-from-appointment --date $(date +%F) --apply
+   O="pnpm opencoach --athlete <slug>"   # drop the flag with a single athlete
+   $O save-session all --date $(date +%F)
+   $O wger-push --date $(date +%F) --apply        # training draft → wger (draft removed)
+   $O wger-push-diet --date $(date +%F) --apply   # diet draft → wger (draft removed)
+   $O new-session appointment --date $(date +%F)
+   $O save-session appointment --date $(date +%F)
+   $O commit-session --date $(date +%F)
+   git commit -m "session: $(date +%F) - <slug>"
+   $O update-profile-from-appointment --date $(date +%F) --apply
    ```
 
 ### Appointment artifact

@@ -1,34 +1,45 @@
 ---
 description: Run a full OpenCoach appointment — intake, analysis, diet + training plans, commit
-argument-hint: "[--measures|--plan|--import <pdf>]"
+argument-hint: "[<slug>] [--measures|--plan|--import <pdf>]"
 ---
 
 Run an OpenCoach appointment. Rules and delegation are in `AGENTS.md`; this is the runbook.
 
-Modes: no argument = full session; `--measures` = only update measurements;
+Modes: `<slug>` (defaults to the only directory under `athletes/`) plus one of
+no argument = full session; `--measures` = only update measurements;
 `--plan` = only diet/training from existing data; `--import <pdf>` = import first.
+Every command below takes `--athlete <slug>` — drop it only when `athletes/` holds one athlete.
 
 ## Stage 0 — Intake
 
 ```bash
-A=athletes/<slug>          # commands take --athlete <slug>; omit it when only one athlete exists
-ls $A/profile.json 2>/dev/null || pnpm opencoach --athlete <slug> setup-profile
-# wger account: the athlete's API token must be the active one (~/.config/opencoach/athletes/<slug>.token)
-# new athlete: pnpm opencoach --athlete <slug> wger-account <username> --name "First Last"
-cat $A/profile.json
+A=athletes/<slug>
+
+# New athlete: setup-profile is an interactive form, so it cannot be driven from here.
+# Collect name, gender, birth_date, height_cm, sport_goal, target_weight_kg and
+# training_schedule (sport_days, sport_timing, gym_days, gym_timing_on_sport_days,
+# rest_days) in conversation, then write $A/profile.json directly — same shape
+# coach-setup-profile.ts writes.
+ls $A/profile.json 2>/dev/null || echo "NEW ATHLETE — collect the fields above and write $A/profile.json"
+cat $A/profile.json 2>/dev/null
 
 ls $A/athlete-notes.md 2>/dev/null || pnpm opencoach --athlete <slug> setup-notes
 cat $A/athlete-notes.md
 
-pnpm opencoach checkin   # if today's measurements are not in wger yet
-cat analytics/wroc.json 2>/dev/null || echo "wroc.json missing"
+# wger account: the athlete's API token must be the active one
+# (~/.config/opencoach/athletes/<slug>.token). Ask for the wger username if it is missing;
+# wger-account creates the account, or rewrites the token of an existing one.
+ls ~/.config/opencoach/athletes/<slug>.token 2>/dev/null || pnpm opencoach --athlete <slug> wger-account <username> --name "First Last"
+
+pnpm opencoach --athlete <slug> checkin   # if today's measurements are not in wger yet
+cat $A/analytics/wroc.json 2>/dev/null || echo "wroc.json missing"
 ```
 
 - Check required fields per `.pi/context/coaching/guides/intake.md`: weight/BF, tape sites,
   skinfolds, energy and sleep (ask these two in conversation — they are not stored in wger).
 - Ask once: **"Any current pain, soreness, or injury I should know about? Also, any changes
   to your food preferences or new foods you'd like to include?"** Update
-  `profile.json → injuries`; hold the rest as `preferences_delta`.
+  `$A/profile.json → injuries`; hold the rest as `preferences_delta`.
 - Resolve `sport_context` from `sport_goal` using
   `.pi/context/coaching/lookup/sport-goals.md`. Derive `age` from `birth_date`.
 
@@ -40,7 +51,7 @@ Show profile, today's measurements and current WROC in a short summary. PDF give
 ## Stage 2 — Analysis (inline, no subagent)
 
 ```bash
-pnpm opencoach analyze-progress
+pnpm opencoach --athlete <slug> analyze-progress
 ```
 
 Present WROC (kg/week), BF% delta and phase in plain language, plus the recommendation.
@@ -53,8 +64,8 @@ Delegate both at once; they are independent:
 
 ```
 subagent({ tasks: [
-  { agent: "dietitian",  task: "<WROC/BF deltas, sport_context, food preferences, gender, age, plan_rationale>" },
-  { agent: "programmer", task: "<sport_context training_focus/movement_patterns/injury_areas, training_schedule, gender, age, block_phase>" }
+  { agent: "dietitian",  task: "<WROC/BF deltas, sport_context, food preferences, gender, age, plan_rationale, athlete dir path>" },
+  { agent: "programmer", task: "<sport_context training_focus/movement_patterns/injury_areas, training_schedule, gender, age, block_phase, athlete dir path>" }
 ] })
 ```
 
@@ -73,12 +84,12 @@ Write `$A/appointments/appointment-YYYY-MM-DD.json` from this conversation (fiel
 `AGENTS.md` § Appointment artifact), then:
 
 ```bash
-pnpm opencoach save-session all --date $(date +%F)
-pnpm opencoach wger-push --date $(date +%F) --apply
-pnpm opencoach wger-push-diet --date $(date +%F) --apply
-pnpm opencoach new-session appointment --date $(date +%F)
-pnpm opencoach save-session appointment --date $(date +%F)
-pnpm opencoach commit-session --date $(date +%F)
-git commit -m "session: $(date +%F)"
-pnpm opencoach update-profile-from-appointment --date $(date +%F) --apply
+pnpm opencoach --athlete <slug> save-session all --date $(date +%F)
+pnpm opencoach --athlete <slug> wger-push --date $(date +%F) --apply
+pnpm opencoach --athlete <slug> wger-push-diet --date $(date +%F) --apply
+pnpm opencoach --athlete <slug> new-session appointment --date $(date +%F)
+pnpm opencoach --athlete <slug> save-session appointment --date $(date +%F)
+pnpm opencoach --athlete <slug> commit-session --date $(date +%F)
+git commit -m "session: $(date +%F) - <slug>"
+pnpm opencoach --athlete <slug> update-profile-from-appointment --date $(date +%F) --apply
 ```
