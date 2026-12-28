@@ -17,10 +17,10 @@ All measurements must be in millimeters (mm) except weight (kg).
 7. **Forearm**: Widest point.
 
 ## Workflow
-1. Use `opencoach save-session measures` to validate the JSON.
+1. Run `pnpm opencoach checkin` — it writes the values straight to wger.
 2. Ensure consistent timing (e.g., fasted morning).
 3. Compare against the 7-day rolling average for true WROC.
 
 ## Success Criteria
-- JSON matches the schema in `schemas/measures.schema.json`.
-- All 7 mandatory sites are present.
+- All 7 mandatory sites are present in wger.
+- Body weight + body fat % stored as metric types, girths/skinfolds as custom categories.

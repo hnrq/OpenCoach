@@ -13,14 +13,14 @@
       "date": "2025-05-17",
       "weight_kg": 76.5,
       "body_fat_pct": 10.2,
-      "lbm_kg": 68.67,
+      "lbm_kg": 68.7,
       "fat_mass_kg": 7.8
     },
     {
       "date": "2025-07-19",
       "weight_kg": 77.4,
       "body_fat_pct": 9.4,
-      "lbm_kg": 70.11,
+      "lbm_kg": 70.12,
       "fat_mass_kg": 7.28
     },
     {
@@ -45,18 +45,18 @@
       "fat_mass_kg": 9.91
     },
     {
-      "date": "2026-04-03",
-      "weight_kg": 79.9,
-      "body_fat_pct": 12.4,
-      "lbm_kg": 69.99,
-      "fat_mass_kg": 9.91
-    },
-    {
       "date": "2026-04-05",
       "weight_kg": 80,
       "body_fat_pct": 12.5,
       "lbm_kg": 70,
       "fat_mass_kg": 10
+    },
+    {
+      "date": "2026-12-27",
+      "weight_kg": 77.5,
+      "body_fat_pct": 8.9,
+      "lbm_kg": 70.6,
+      "fat_mass_kg": 6.9
     }
   ],
   "wroc_windows": [
@@ -94,24 +94,23 @@
     },
     {
       "from": "2026-03-28",
-      "to": "2026-04-03",
-      "days": 6,
-      "weight_delta_kg": 0,
-      "wroc_kg_week": 0,
+      "to": "2026-04-05",
+      "days": 8,
+      "weight_delta_kg": 0.1,
+      "wroc_kg_week": 0.09,
       "phase": "window too short",
       "note": "Below 14-day Michaels threshold. No action."
     },
     {
-      "from": "2026-04-03",
-      "to": "2026-04-05",
-      "days": 2,
-      "weight_delta_kg": 0.1,
-      "wroc_kg_week": 0.35,
-      "phase": "window too short",
-      "note": "Below 14-day Michaels threshold. No action."
+      "from": "2026-04-05",
+      "to": "2026-12-27",
+      "days": 266,
+      "weight_delta_kg": -2.5,
+      "wroc_kg_week": -0.07,
+      "phase": "maintenance / stall"
     }
   ],
-  "next_review_date": "2026-04-17",
+  "next_review_date": "2027-01-10",
   "adjustment_rules": {
     "stall": "WROC > -0.3 kg/week at 14-day review → reduce training day carbs by 20g",
     "overshoot": "WROC < -0.7 kg/week at 14-day review → increase training day carbs by 20g",

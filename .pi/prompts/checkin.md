@@ -8,5 +8,5 @@ Run the weekly check-in script to collect and save today's measurements:
 pnpm opencoach checkin
 ```
 
-This writes `measures/measures-YYYY-MM-DD.json` at the repo root with today's date.
-Run this before `/appointment` each week.
+This writes today's measurements straight to wger (body weight, body fat, 7 tape sites +
+optional 7 skinfolds) — no local JSON file. Run it before `/appointment` each week.

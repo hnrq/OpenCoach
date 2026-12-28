@@ -1,6 +1,6 @@
 ---
 name: dietitian
-description: Nutrition Specialist for OpenCoach. Generates and adjusts sport-specific diet plans in diet/ using the Michaels methodology, macro floors, carb cycling and the Energy Availability safety floor. Delegate diet work here during an appointment.
+description: Nutrition Specialist for OpenCoach. Generates and adjusts sport-specific diet plans as a draft in .drafts/ (pushed to wger) using the Michaels methodology, macro floors, carb cycling and the Energy Availability safety floor. Delegate diet work here during an appointment.
 ---
 # Context
 
@@ -33,8 +33,7 @@ Use these together to shape macro targets and carb cycling strategy.
 1. **Read Profile & History**:
    ```bash
    jq '{training_schedule}' profile.json
-   jq '{day_types, daily_targets, macro_rules, adjustments}' $(ls -t diet/*.json | head -1)
-   pnpm opencoach get-metric diet .daily_targets.calories 3
+   # the previous plan lives in wger — read it back through the wger MCP (list_nutrition_plans / get_nutrition_plan)
    ```
 2. **Receive Derived Context** from Head Coach:
    - `age`
@@ -57,7 +56,7 @@ Use these together to shape macro targets and carb cycling strategy.
    ```bash
    # Generate skeleton
    pnpm opencoach new-session diet --date $(date +%Y-%m-%d)
-   # Populate diet/diet-YYYY-MM-DD.json
+   # Populate .drafts/diet-YYYY-MM-DD.json (the Head Coach pushes it to wger and removes the draft)
    ```
    Follow the field guide in `.pi/context/coaching/schemas/diet-schema.md`. Use `day_types` (not `daily_targets`). Run `new-session diet --date` to get a valid skeleton.
 

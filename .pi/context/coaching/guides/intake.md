@@ -12,11 +12,11 @@ Load `profile.json` first. For each field marked ✗ or missing, ask the athlete
 
 | Field | Source | Required |
 |---|---|---|
-| Current weight (kg) | Today's measures file | Yes |
-| Current body fat % | Today's measures file | Yes |
-| All 7 skinfold sites (mm) | Today's measures file | Yes |
-| Energy levels | Today's measures file | Yes |
-| Sleep quality | Today's measures file | Yes |
+| Current weight (kg) | Today's wger measurements | Yes |
+| Current body fat % | Today's wger measurements | Yes |
+| All 7 skinfold sites (mm) | Today's wger measurements | Yes |
+| Energy levels | Ask the athlete at appointment start | Yes |
+| Sleep quality | Ask the athlete at appointment start | Yes |
 | Target weight | `profile.json` | Yes |
 | Sport goal | `profile.json` | Yes |
 | Training schedule (days + timing) | `profile.json` | Yes |
@@ -28,11 +28,11 @@ Load `profile.json` first. For each field marked ✗ or missing, ask the athlete
 ## Checklist Before Analyst Runs
 
 ```
-[ ] measures file for today exists and is complete (all 7 sites + weight + BF%)
+[ ] today's measurements exist in wger (run `pnpm opencoach checkin` if not)
 [ ] athlete-notes.md has Food Preferences section populated
 [ ] profile.json has training_schedule populated
 [ ] profile.json has target_weight_kg populated
-[ ] analytics/wroc.json exists (create if missing from measures history)
+[ ] analytics/wroc.json exists (create if missing: `pnpm opencoach analyze-progress`)
 ```
 
 ## Injuries — Always Ask at Appointment Start

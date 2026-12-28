@@ -26,7 +26,6 @@ coaching/
 ├── schemas/                         # Generated: npm run gen:schema-docs
 │   ├── diet-schema.md
 │   ├── training-schema.md
-│   ├── measures-schema.md
 │   └── appointment-schema.md
 └── errors/
     ├── metabolic-stalls.md          # Troubleshooting weight plateaus

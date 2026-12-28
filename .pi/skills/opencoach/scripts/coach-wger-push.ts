@@ -18,7 +18,7 @@ import * as path from "path";
  * multilingual and a guessed id would silently prescribe the wrong lift.
  */
 
-const WGER_URL = (process.env.WGER_URL ?? "http://192.168.15.8:8000").replace(/\/+$/, "");
+const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
 const CACHE_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-exercises.json");
 const ALIAS_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-aliases.json");
 const TTL_DAYS = 30;
@@ -152,7 +152,7 @@ const toNumber = (value: unknown): number | null => {
 };
 
 async function main() {
-  const file = path.join(process.cwd(), "training", `training-${date}.json`);
+  const file = path.join(process.cwd(), ".drafts", `training-${date}.json`);
   if (!fs.existsSync(file)) {
     console.error(`No training plan for ${date}: ${file} does not exist.`);
     process.exit(1);
@@ -233,8 +233,12 @@ async function main() {
       if (!exerciseId) continue;
       created++;
       const slot = await api("POST", "slot/", { day: day.id, order: order + 1 });
+      const warmup = (exercise.warmup_sets ?? [])
+        .map((w: any) => `${w.reps}×${w.load}`)
+        .join(" / ");
       const comment = [
         exercise.name,
+        warmup ? `W: ${warmup}` : "",
         exercise.reps !== undefined ? `reps ${exercise.reps}` : "",
         exercise.rpe !== undefined ? `RPE ${exercise.rpe}` : "",
         exercise.note ?? "",
@@ -259,7 +263,8 @@ async function main() {
     console.log(`  day "${day.name}" #${day.id} with ${created}/${entries.length} exercises`);
   }
 
-  console.log(`\nRoutine #${routine.id} pushed. Open ${WGER_URL}/en/routine/${routine.id}/view`);
+  fs.unlinkSync(file);
+  console.log(`\nRoutine #${routine.id} pushed (draft removed). Open ${WGER_URL}/en/routine/${routine.id}/view`);
 }
 
 main().catch((err) => {

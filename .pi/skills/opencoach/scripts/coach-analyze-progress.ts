@@ -1,10 +1,12 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import { fetchAll } from './wger-client.ts';
 
 /**
  * OpenCoach: coach-analyze-progress.ts
- * Calculates WROC from measures history, updates analytics/wroc.json,
- * and outputs adjustment recommendations per the Michaels 14-day rule.
+ * Calculates WROC from the measurement history stored in wger, updates
+ * analytics/wroc.json, and outputs adjustment recommendations per the Michaels
+ * 14-day rule.
  */
 
 interface WROCEntry {
@@ -36,17 +38,11 @@ interface WROCFile {
 }
 
 const WROC_PATH = path.join(process.cwd(), 'analytics', 'wroc.json');
-const MEASURES_DIR = path.join(process.cwd(), 'measures');
 
 function loadWROC(): WROCFile | null {
   if (!fs.existsSync(WROC_PATH)) return null;
   try { return JSON.parse(fs.readFileSync(WROC_PATH, 'utf8')); }
   catch { return null; }
-}
-
-function getDateFromFileName(fileName: string): string {
-  const match = fileName.match(/measures-(\d{4}-\d{2}-\d{2})\.json/);
-  return match ? match[1] : '';
 }
 
 function daysBetween(a: string, b: string): number {
@@ -65,145 +61,119 @@ function persistWROC(wroc: WROCFile) {
   fs.writeFileSync(WROC_PATH, JSON.stringify(wroc, null, 2));
 }
 
-function main() {
-  if (!fs.existsSync(MEASURES_DIR)) {
-    console.error('No measures directory found.');
-    process.exit(1);
+function inferPhase(wroc: number, days: number): string {
+  if (days < 14) return 'window too short';
+  if (wroc > 0.1) return 'bulk';
+  if (wroc < -0.7) return 'aggressive cut';
+  if (wroc < -0.3) return 'cut';
+  return 'maintenance / stall';
+}
+
+/** Build the weight/body-fat series from wger's measurement history. */
+async function loadEntries(): Promise<WROCEntry[]> {
+  const [categories, measurements] = await Promise.all([
+    fetchAll('measurement-category/'),
+    fetchAll('measurement/'),
+  ]);
+  const weightIds = new Set(
+    categories.filter((c: any) => c.metric_type === 'body_weight').map((c: any) => c.id),
+  );
+  const fatIds = new Set(
+    categories
+      .filter((c: any) => c.metric_type === 'body_fat' || c.name === 'Body fat')
+      .map((c: any) => c.id),
+  );
+
+  const byDate = new Map<string, { weight?: number; bf?: number }>();
+  for (const m of measurements) {
+    if (!weightIds.has(m.category) && !fatIds.has(m.category)) continue;
+    const date = String(m.date).slice(0, 10);
+    const row = byDate.get(date) ?? {};
+    if (weightIds.has(m.category)) row.weight = Number(m.value);
+    else row.bf = Number(m.value);
+    byDate.set(date, row);
   }
 
-  const files = fs.readdirSync(MEASURES_DIR)
-    .filter(f => f.startsWith('measures-') && f.endsWith('.json'))
-    .sort();
+  return [...byDate.entries()]
+    .filter(([, v]) => typeof v.weight === 'number' && typeof v.bf === 'number')
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, v]) => ({
+      date,
+      weight_kg: v.weight!,
+      body_fat_pct: v.bf!,
+      lbm_kg: parseFloat((v.weight! * (1 - v.bf! / 100)).toFixed(2)),
+      fat_mass_kg: parseFloat((v.weight! * (v.bf! / 100)).toFixed(2)),
+    }));
+}
 
-  if (files.length === 0) {
-    console.log('No measurements found. Please perform a check-in first.');
+async function main() {
+  const entries = await loadEntries();
+  if (entries.length === 0) {
+    console.log('No measurements found in wger. Run `pnpm opencoach checkin` first.');
     return;
   }
 
-  // ── Load wroc.json ────────────────────────────────────────────────────────
   let wroc = loadWROC();
+  const latestEntry = entries[entries.length - 1];
 
-  // ── Handle Baseline (1 file) ──────────────────────────────────────────────
-  if (files.length === 1) {
-    const file = files[0];
-    const date = getDateFromFileName(file);
-    const raw = JSON.parse(fs.readFileSync(path.join(MEASURES_DIR, file), 'utf8'));
-    const w = raw.core_metrics.weight;
-    const bf = raw.core_metrics.body_fat_pct;
-    
-    const entry: WROCEntry = {
-      date,
-      weight_kg: w,
-      body_fat_pct: bf,
-      lbm_kg: parseFloat((w * (1 - bf / 100)).toFixed(2)),
-      fat_mass_kg: parseFloat((w * (bf / 100)).toFixed(2)),
+  if (!wroc) {
+    const profilePath = path.join(process.cwd(), 'profile.json');
+    const profile = fs.existsSync(profilePath) ? JSON.parse(fs.readFileSync(profilePath, 'utf8')) : {};
+    wroc = {
+      athlete: profile.name || 'Unknown Athlete',
+      target_wroc_kg_week: { min: -0.7, max: -0.3 },
+      target_weight_kg: profile.target_weight_kg || { min: 70, max: 75 },
+      entries: [],
+      wroc_windows: [],
+      next_review_date: addDays(latestEntry.date, 14),
+      adjustment_rules: {
+        stall: 'WROC > -0.3 kg/week at 14-day review → reduce training day carbs by 20g',
+        overshoot: 'WROC < -0.7 kg/week at 14-day review → increase training day carbs by 20g',
+        lbm_loss_alert: 'If LBM drops > 0.5 kg between sessions → increase protein and review caloric deficit immediately',
+      },
     };
+  }
 
-    if (!wroc) {
-      const profilePath = path.join(process.cwd(), 'profile.json');
-      const profile = fs.existsSync(profilePath) ? JSON.parse(fs.readFileSync(profilePath, 'utf8')) : {};
-      
-      wroc = {
-        athlete: profile.name || 'Unknown Athlete',
-        target_wroc_kg_week: { min: -0.7, max: -0.3 },
-        target_weight_kg: profile.target_weight_kg || { min: 70, max: 75 },
-        entries: [entry],
-        wroc_windows: [],
-        next_review_date: addDays(date, 14),
-        adjustment_rules: {
-          "stall": "WROC > -0.3 kg/week at 14-day review → reduce training day carbs by 20g",
-          "overshoot": "WROC < -0.7 kg/week at 14-day review → increase training day carbs by 20g",
-          "lbm_loss_alert": "If LBM drops > 0.5 kg between sessions → increase protein and review caloric deficit immediately"
-        }
-      };
-    } else {
-      const existingDates = new Set(wroc.entries.map(e => e.date));
-      if (!existingDates.has(date)) {
-        wroc.entries.push(entry);
-        wroc.entries.sort((a, b) => a.date.localeCompare(b.date));
-      }
-      wroc.wroc_windows = [];
-      wroc.next_review_date = addDays(date, 14);
-    }
+  wroc.entries = entries;
+  wroc.wroc_windows = [];
+  for (let i = 1; i < entries.length; i++) {
+    const prev = entries[i - 1];
+    const curr = entries[i];
+    const days = daysBetween(prev.date, curr.date);
+    const delta = parseFloat((curr.weight_kg - prev.weight_kg).toFixed(2));
+    const wrocVal = parseFloat(((delta / days) * 7).toFixed(2));
+    wroc.wroc_windows.push({
+      from: prev.date,
+      to: curr.date,
+      days,
+      weight_delta_kg: delta,
+      wroc_kg_week: wrocVal,
+      phase: inferPhase(wrocVal, days),
+      ...(days < 14 ? { note: 'Below 14-day Michaels threshold. No action.' } : {}),
+    });
+  }
 
+  // ── Baseline (one measurement) ────────────────────────────────────────────
+  if (entries.length === 1) {
+    wroc.next_review_date = addDays(latestEntry.date, 14);
     persistWROC(wroc);
-
     console.log('\n--- Progress Analysis ---');
-    console.log(`Latest:    ${entry.date} — ${entry.weight_kg}kg / ${entry.body_fat_pct}% BF / LBM ${entry.lbm_kg}kg`);
+    console.log(`Latest:    ${latestEntry.date} — ${latestEntry.weight_kg}kg / ${latestEntry.body_fat_pct}% BF / LBM ${latestEntry.lbm_kg}kg`);
     console.log(`Status:    BASELINE — need ≥2 measurements for WROC/BF deltas`);
     console.log(`Plan recommendation: Baseline cut (goal-driven). No carb adjustments until ≥14d window.`);
     console.log(`Next review: ${wroc.next_review_date}`);
     return;
   }
 
-  const existingDates = new Set(wroc?.entries.map(e => e.date) ?? []);
-
-  // ── Sync any measures files not yet in wroc.json ──────────────────────────
-  let updated = false;
-  for (const file of files) {
-    const date = getDateFromFileName(file);
-    if (!date || existingDates.has(date)) continue;
-    const raw = JSON.parse(fs.readFileSync(path.join(MEASURES_DIR, file), 'utf8'));
-    const w = raw.core_metrics.weight;
-    const bf = raw.core_metrics.body_fat_pct;
-    const newEntry: WROCEntry = {
-      date,
-      weight_kg: w,
-      body_fat_pct: bf,
-      lbm_kg: parseFloat((w * (1 - bf / 100)).toFixed(2)),
-      fat_mass_kg: parseFloat((w * (bf / 100)).toFixed(2)),
-    };
-    if (wroc) {
-      wroc.entries.push(newEntry);
-      wroc.entries.sort((a, b) => a.date.localeCompare(b.date));
-    }
-    updated = true;
-  }
-
-  if (!wroc) {
-    console.error('analytics/wroc.json not found. Run `pnpm opencoach setup-profile` first.');
-    process.exit(1);
-  }
-
-  // ── Recompute wroc_windows from entries ───────────────────────────────────
-  if (updated) {
-    wroc.wroc_windows = [];
-    for (let i = 1; i < wroc.entries.length; i++) {
-      const prev = wroc.entries[i - 1];
-      const curr = wroc.entries[i];
-      const days = daysBetween(prev.date, curr.date);
-      const delta = parseFloat((curr.weight_kg - prev.weight_kg).toFixed(2));
-      const wrocVal = parseFloat(((delta / days) * 7).toFixed(2));
-      wroc.wroc_windows.push({
-        from: prev.date,
-        to: curr.date,
-        days,
-        weight_delta_kg: delta,
-        wroc_kg_week: wrocVal,
-        phase: inferPhase(wrocVal, days),
-        ...(days < 14 ? { note: 'Below 14-day Michaels threshold. No action.' } : {}),
-      });
-    }
-  }
-
-  // ── Identify the latest valid window (≥14 days) ───────────────────────────
-  const latest = wroc.entries[wroc.entries.length - 1];
-  const prev = wroc.entries[wroc.entries.length - 2];
+  const latest = entries[entries.length - 1];
+  const prev = entries[entries.length - 2];
   const latestWindow = wroc.wroc_windows[wroc.wroc_windows.length - 1];
   const daysSinceLast = daysBetween(prev.date, latest.date);
   const validWindow = daysSinceLast >= 14;
 
-  // ── Update next_review_date ───────────────────────────────────────────────
-  if (!validWindow) {
-    wroc.next_review_date = addDays(prev.date, 14);
-  } else {
-    wroc.next_review_date = addDays(latest.date, 14);
-  }
-
-  // ── Persist ───────────────────────────────────────────────────────────────
+  wroc.next_review_date = validWindow ? addDays(latest.date, 14) : addDays(prev.date, 14);
   persistWROC(wroc);
 
-  // ── Output ────────────────────────────────────────────────────────────────
   console.log('\n--- Progress Analysis ---');
   console.log(`Latest:    ${latest.date} — ${latest.weight_kg}kg / ${latest.body_fat_pct}% BF / LBM ${latest.lbm_kg}kg`);
   console.log(`Previous:  ${prev.date} — ${prev.weight_kg}kg / ${prev.body_fat_pct}% BF`);
@@ -237,12 +207,7 @@ function main() {
   console.log('');
 }
 
-function inferPhase(wroc: number, days: number): string {
-  if (days < 14) return 'window too short';
-  if (wroc > 0.1) return 'bulk';
-  if (wroc < -0.7) return 'aggressive cut';
-  if (wroc < -0.3) return 'cut';
-  return 'maintenance / stall';
-}
-
-main();
+main().catch((err) => {
+  console.error('Fatal:', err.message);
+  process.exit(1);
+});

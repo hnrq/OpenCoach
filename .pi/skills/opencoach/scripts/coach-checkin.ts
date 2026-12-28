@@ -1,18 +1,23 @@
-import * as fs from 'fs';
-import * as path from 'path';
 import * as readline from 'readline';
+import {
+  WGER_URL,
+  api,
+  fetchAll,
+  upsertMeasurement,
+  measureKinds,
+  categoryFor,
+  SITE_LABELS,
+  FOLD_LABELS,
+} from './wger-client.ts';
 
 /**
  * OpenCoach: coach-checkin.ts
- * Weekly anthropometric check-in.
- * Writes measures/measures-YYYY-MM-DD.json at repo root.
+ * Weekly anthropometric check-in. Writes the measurements straight to wger
+ * (no local JSON) and shows the delta against the previous check-in.
  */
 
 interface MeasuresSession {
-  core_metrics: {
-    weight: number;
-    body_fat_pct: number;
-  };
+  core_metrics: { weight: number; body_fat_pct: number };
   mandatory_sites: {
     chest: number;
     waist_narrowest: number;
@@ -31,35 +36,10 @@ interface MeasuresSession {
     subscapular: number;
     midaxillary: number;
   };
-  appointment_notes: {
-    energy_levels: string;
-    sleep: string;
-    coach_summary: string;
-  };
 }
 
 function today(): string {
   return new Date().toISOString().split('T')[0];
-}
-
-function loadLatestMeasures(): MeasuresSession | null {
-  const measuresDir = path.join(process.cwd(), 'measures');
-  if (!fs.existsSync(measuresDir)) return null;
-
-  const files = fs.readdirSync(measuresDir)
-    .filter(f => f.startsWith('measures-') && f.endsWith('.json'))
-    .sort()
-    .reverse();
-
-  // Skip today's file (we're overwriting it) — get the previous one
-  const prev = files.find(f => f !== `measures-${today()}.json`);
-  if (!prev) return null;
-
-  try {
-    return JSON.parse(fs.readFileSync(path.join(measuresDir, prev), 'utf8'));
-  } catch {
-    return null;
-  }
 }
 
 function ask(rl: readline.Interface, question: string): Promise<string> {
@@ -100,93 +80,114 @@ async function promptOptionalNumber(
   return undefined;
 }
 
-async function promptString(
-  rl: readline.Interface,
-  label: string,
-  defaultVal = 'Not specified'
-): Promise<string> {
-  const answer = await ask(rl, `  ${label} [Enter to skip → "${defaultVal}"]: `);
-  return answer !== '' ? answer : defaultVal;
+/** Latest stored value per measure key, read back from wger. */
+async function loadPrevious(): Promise<Partial<MeasuresSession> & { core_metrics?: any; mandatory_sites?: any }> {
+  const [categories, measurements] = await Promise.all([
+    fetchAll('measurement-category/'),
+    fetchAll('measurement/'),
+  ]);
+  const keyByCategory = new Map<string, { group: string; key: string }>();
+  for (const c of categories) {
+    if (c.metric_type === 'body_weight') keyByCategory.set(c.id, { group: 'core_metrics', key: 'weight' });
+    else if (c.metric_type === 'body_fat') keyByCategory.set(c.id, { group: 'core_metrics', key: 'body_fat_pct' });
+    else if (c.name === 'Body fat') keyByCategory.set(c.id, { group: 'core_metrics', key: 'body_fat_pct' });
+    else {
+      const site = Object.entries(SITE_LABELS).find(([, label]) => label === c.name);
+      if (site) keyByCategory.set(c.id, { group: 'mandatory_sites', key: site[0] });
+      const fold = Object.entries(FOLD_LABELS).find(([, label]) => label === c.name);
+      if (fold) keyByCategory.set(c.id, { group: 'skin_folds', key: fold[0] });
+    }
+  }
+  const dates = measurements
+    .map(m => String(m.date).slice(0, 10))
+    .filter(d => d < today())
+    .sort();
+  const latestDate = dates[dates.length - 1];
+  if (!latestDate) return {};
+  const prev: any = { core_metrics: {}, mandatory_sites: {}, skin_folds: {} };
+  for (const m of measurements) {
+    if (String(m.date).slice(0, 10) !== latestDate) continue;
+    const k = keyByCategory.get(m.category);
+    if (k) prev[k.group][k.key] = Number(m.value);
+  }
+  return prev;
 }
 
 async function main() {
-  const prev = loadLatestMeasures();
+  const prev = await loadPrevious();
   const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
 
   console.log('\n── OpenCoach Weekly Check-in ────────────────');
-  if (prev) {
-    const { weight, body_fat_pct } = prev.core_metrics;
-    console.log(`  Previous: ${weight} kg · ${body_fat_pct}% BF`);
+  console.log(`  wger: ${WGER_URL}`);
+  if (prev.core_metrics?.weight !== undefined) {
+    console.log(`  Previous: ${prev.core_metrics.weight} kg · ${prev.core_metrics.body_fat_pct}% BF`);
   }
   console.log('  Previous values shown as (prev: X) for reference.\n');
 
   try {
-    // Core metrics
-    const weight = await promptNumber(rl, 'Weight', 'kg', prev?.core_metrics.weight);
-    const body_fat_pct = await promptNumber(rl, 'Body fat %', '%', prev?.core_metrics.body_fat_pct, 1, 60);
+    const weight = await promptNumber(rl, 'Weight', 'kg', prev.core_metrics?.weight);
+    const body_fat_pct = await promptNumber(rl, 'Body fat %', '%', prev.core_metrics?.body_fat_pct, 1, 60);
 
     console.log('\n  — Tape measurements (cm) —');
-    const chest        = await promptNumber(rl, 'Chest',          'cm', prev?.mandatory_sites.chest);
-    const waist_narrowest = await promptNumber(rl, 'Waist narrowest', 'cm', prev?.mandatory_sites.waist_narrowest);
-    const umbilical    = await promptNumber(rl, 'Umbilical',      'cm', prev?.mandatory_sites.umbilical);
-    const hip_widest   = await promptNumber(rl, 'Hip widest',     'cm', prev?.mandatory_sites.hip_widest);
-    const thigh_mid    = await promptNumber(rl, 'Thigh mid',      'cm', prev?.mandatory_sites.thigh_mid);
-    const bicep_flexed = await promptNumber(rl, 'Bicep flexed',   'cm', prev?.mandatory_sites.bicep_flexed);
-    const forearm      = await promptNumber(rl, 'Forearm',        'cm', prev?.mandatory_sites.forearm);
+    const chest           = await promptNumber(rl, 'Chest',           'cm', prev.mandatory_sites?.chest);
+    const waist_narrowest = await promptNumber(rl, 'Waist narrowest', 'cm', prev.mandatory_sites?.waist_narrowest);
+    const umbilical       = await promptNumber(rl, 'Umbilical',       'cm', prev.mandatory_sites?.umbilical);
+    const hip_widest      = await promptNumber(rl, 'Hip widest',      'cm', prev.mandatory_sites?.hip_widest);
+    const thigh_mid       = await promptNumber(rl, 'Thigh mid',       'cm', prev.mandatory_sites?.thigh_mid);
+    const bicep_flexed    = await promptNumber(rl, 'Bicep flexed',    'cm', prev.mandatory_sites?.bicep_flexed);
+    const forearm         = await promptNumber(rl, 'Forearm',         'cm', prev.mandatory_sites?.forearm);
 
     console.log('\n  — Skinfold measurements (mm, optional) —');
-    const sf_chest       = await promptOptionalNumber(rl, 'Chest',       'mm', prev?.skin_folds?.chest);
-    const sf_abdomen     = await promptOptionalNumber(rl, 'Abdomen',     'mm', prev?.skin_folds?.abdomen);
-    const sf_thigh       = await promptOptionalNumber(rl, 'Thigh',       'mm', prev?.skin_folds?.thigh);
-    const sf_tricep      = await promptOptionalNumber(rl, 'Tricep',      'mm', prev?.skin_folds?.tricep);
-    const sf_suprailiac  = await promptOptionalNumber(rl, 'Suprailiac',  'mm', prev?.skin_folds?.suprailiac);
-    const sf_subscapular = await promptOptionalNumber(rl, 'Subscapular', 'mm', prev?.skin_folds?.subscapular);
-    const sf_midaxillary = await promptOptionalNumber(rl, 'Midaxillary', 'mm', prev?.skin_folds?.midaxillary);
+    const sf_chest       = await promptOptionalNumber(rl, 'Chest',       'mm', prev.skin_folds?.chest);
+    const sf_abdomen     = await promptOptionalNumber(rl, 'Abdomen',     'mm', prev.skin_folds?.abdomen);
+    const sf_thigh       = await promptOptionalNumber(rl, 'Thigh',       'mm', prev.skin_folds?.thigh);
+    const sf_tricep      = await promptOptionalNumber(rl, 'Tricep',      'mm', prev.skin_folds?.tricep);
+    const sf_suprailiac  = await promptOptionalNumber(rl, 'Suprailiac',  'mm', prev.skin_folds?.suprailiac);
+    const sf_subscapular = await promptOptionalNumber(rl, 'Subscapular', 'mm', prev.skin_folds?.subscapular);
+    const sf_midaxillary = await promptOptionalNumber(rl, 'Midaxillary', 'mm', prev.skin_folds?.midaxillary);
 
     let skin_folds;
-    if (sf_chest !== undefined && sf_abdomen !== undefined && sf_thigh !== undefined && 
-        sf_tricep !== undefined && sf_suprailiac !== undefined && sf_subscapular !== undefined && 
+    if (sf_chest !== undefined && sf_abdomen !== undefined && sf_thigh !== undefined &&
+        sf_tricep !== undefined && sf_suprailiac !== undefined && sf_subscapular !== undefined &&
         sf_midaxillary !== undefined) {
       skin_folds = {
-        chest: sf_chest, abdomen: sf_abdomen, thigh: sf_thigh, 
-        tricep: sf_tricep, suprailiac: sf_suprailiac, subscapular: sf_subscapular, 
-        midaxillary: sf_midaxillary
+        chest: sf_chest, abdomen: sf_abdomen, thigh: sf_thigh,
+        tricep: sf_tricep, suprailiac: sf_suprailiac, subscapular: sf_subscapular,
+        midaxillary: sf_midaxillary,
       };
     }
-
-    console.log('\n  — Subjective notes (optional) —');
-    const energy_levels = await promptString(rl, 'Energy levels');
-    const sleep         = await promptString(rl, 'Sleep');
 
     const session: MeasuresSession = {
       core_metrics: { weight, body_fat_pct },
       mandatory_sites: { chest, waist_narrowest, umbilical, hip_widest, thigh_mid, bicep_flexed, forearm },
       skin_folds,
-      appointment_notes: { energy_levels, sleep, coach_summary: '' },
     };
 
-    // Save
-    const measuresDir = path.join(process.cwd(), 'measures');
-    if (!fs.existsSync(measuresDir)) fs.mkdirSync(measuresDir, { recursive: true });
-
-    const fileName = `measures-${today()}.json`;
-    const outPath  = path.join(measuresDir, fileName);
-
-    if (fs.existsSync(outPath)) {
-      console.log(`\n  ⚠ ${fileName} already exists — overwriting.`);
+    // Push to wger
+    const categories = await fetchAll('measurement-category/');
+    const existing = await fetchAll('measurement/');
+    const bodyWeightCategory = categories.find((c: any) => c.metric_type === 'body_weight');
+    const at = `${today()}T12:00:00Z`;
+    const kinds = measureKinds(session);
+    for (const entry of kinds) {
+      const category = await categoryFor(entry.kind, categories, bodyWeightCategory);
+      await upsertMeasurement(existing, {
+        category,
+        date: at,
+        value: entry.value,
+        ...(entry.kind === 'body_weight' ? { extra_data: { unit: 'kg' } } : {}),
+        ...(entry.kind === 'body_fat' ? { extra_data: { unit: '%' } } : {}),
+      });
     }
 
-    fs.writeFileSync(outPath, JSON.stringify(session, null, 2));
-
-    // Summary delta
-    if (prev) {
+    if (prev.core_metrics?.weight !== undefined) {
       const dW = (weight - prev.core_metrics.weight).toFixed(1);
       const dBF = (body_fat_pct - prev.core_metrics.body_fat_pct).toFixed(1);
       const sign = (n: string) => parseFloat(n) > 0 ? `+${n}` : n;
-      console.log(`\n✓ ${fileName} saved.`);
+      console.log(`\n✓ ${kinds.length} measurements saved to wger (${today()}).`);
       console.log(`  Weight: ${weight} kg (${sign(dW)} kg)  ·  BF: ${body_fat_pct}% (${sign(dBF)}%)\n`);
     } else {
-      console.log(`\n✓ ${fileName} saved.\n`);
+      console.log(`\n✓ ${kinds.length} measurements saved to wger (${today()}).\n`);
     }
   } finally {
     rl.close();

@@ -4,8 +4,6 @@ node_modules/
 
 # Build output
 dist/
-ui/.astro/
-ui/dist/
 
 # Environment (dotenvx-encrypted .env is committed on purpose)
 .env.*
@@ -30,3 +28,6 @@ Thumbs.db
 
 # regenerable wger exercise catalogue cache (30-day TTL, rebuilt by opencoach wger-push)
 .pi/context/coaching/lookup/wger-exercises.json
+
+# transient plan drafts (validated, pushed to wger, then removed)
+.drafts/

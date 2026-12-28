@@ -14,17 +14,17 @@ Every coaching session follows the **Propose → Approve → Execute** pattern:
 
 ```
 pnpm opencoach setup-profile   # one-time: name, gender, birth date, height, sport goal
-pnpm opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 skinfolds
+pnpm opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 skinfolds → wger
     ↓
 /appointment
     ↓
-1. Intake                → profile.json + today's measures file
+1. Intake                → profile.json + today's measurements in wger
     ↓
-2. Analysis              → WROC + BF% deltas              [APPROVAL GATE]
+2. Analysis              → WROC + BF% deltas from wger       [APPROVAL GATE]
     ↓
 3. Nutrition + Training  → dietitian + programmer, parallel [APPROVAL GATE]
     ↓
-4. Commit                → appointment artifact + git commit
+4. Commit                → push plans to wger + appointment artifact + git commit
 ```
 
 ---
@@ -33,7 +33,6 @@ pnpm opencoach checkin         # weekly: weight, BF%, 7 tape measurements + 7 sk
 
 OpenCoach is built around the **"Michaels" methodology**:
 
-- **Metabolic Primer** — every training session opens with an AMRAP or Tabata circuit
 - **High Protein** — 2.2g per kg of Lean Body Mass
 - **RPE-based Progression** — intensity managed via Rate of Perceived Exertion
 - **WROC Tracking** — Weekly Rate of Change drives caloric adjustments
@@ -81,10 +80,8 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 
 ```
 /
-├── measures/                     # measures-YYYY-MM-DD.json
-├── diet/                         # diet-YYYY-MM-DD.json
-├── training/                     # training-YYYY-MM-DD.json
 ├── appointments/                 # appointment-YYYY-MM-DD.json
+├── .drafts/                      # transient plan drafts (gitignored, removed after wger push)
 ├── analytics/wroc.json           # latest progress analysis
 ├── profile.json                  # name, gender, birth_date, height_cm, sport_goal
 ├── AGENTS.md                     # Head Coach workflow and repo rules
@@ -94,8 +91,7 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 │   ├── skills/opencoach/         # the opencoach CLI (router.sh + scripts)
 │   ├── context/coaching/         # methodology, schemas, athlete notes
 │   └── mcp.json                  # ExerciseDB API server
-├── packages/schemas/src/         # Zod schemas (source of truth)
-└── ui/                           # Astro viewer (GitHub Pages)
+└── packages/schemas/src/         # Zod schemas (source of truth)
 ```
 
 ---
@@ -107,6 +103,7 @@ Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline
 - [Pi](https://pi.dev) CLI
 - [Bun](https://bun.sh) — runs the `opencoach` CLI scripts
 - `RAPIDAPI_KEY` — required for ExerciseDB exercise lookup ([RapidAPI](https://rapidapi.com/hub))
+- wger instance (`WGER_URL`, default `https://wger.hnrq.dev`) + API token in `~/.config/opencoach/wger.token` — the store for measurements, nutrition plans and routines
 
 ```bash
 cp env.example .env   # then set RAPIDAPI_KEY
@@ -138,21 +135,11 @@ pi
 ### Other commands
 
 ```bash
-pnpm opencoach get-metric measures .core_metrics.weight 3  # last 3 weights
 pnpm opencoach analyze-progress
+pnpm opencoach wger-push --date 2026-04-05 --apply
+pnpm opencoach wger-push-diet --date 2026-04-05 --apply
 pnpm opencoach import-pdf <path>
 ```
-
----
-
-## UI
-
-A read-only viewer for your data is available at **[hnrq.github.io/OpenCoach](https://hnrq.github.io/OpenCoach)**.
-
-Built with Astro 6 + TuiCSS (retro Turbo Vision style). Displays diet plans, training sessions, and
-body measurements.
-
-See [`ui/README.md`](ui/README.md) for local development instructions.
 
 ---
 

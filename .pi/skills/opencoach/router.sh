@@ -30,10 +30,6 @@ case $COMMAND in
     # Usage: opencoach update-profile-from-appointment --date YYYY-MM-DD [--apply]
     bun run "$SCRIPTS_DIR/coach-update-profile.ts" "$@"
     ;;
-  get-metric)
-    # Usage: opencoach get-metric <type> <metric_path> [n]
-    bun run "$SCRIPTS_DIR/coach-get-metric.ts" "$@"
-    ;;
   analyze-progress)
     # Usage: opencoach analyze-progress
     bun run "$SCRIPTS_DIR/coach-analyze-progress.ts" "$@"
@@ -58,33 +54,35 @@ case $COMMAND in
     # Usage: opencoach fetch-vocabulary
     bun run "$SCRIPTS_DIR/coach-fetch-exercisedb-vocabulary.ts" "$@"
     ;;
-  query)
-    # Usage: opencoach query "<sql>"  -- SQL over all session files (table: sessions(type,date,doc))
-    bun run "$SCRIPTS_DIR/coach-query.ts" "$@"
-    ;;
   wger-push)
     # Usage: opencoach wger-push [--date YYYY-MM-DD] [--apply] [--candidates] [--refresh]
     bun run "$SCRIPTS_DIR/coach-wger-push.ts" "$@"
+    ;;
+  wger-push-diet)
+    # Usage: opencoach wger-push-diet [--date YYYY-MM-DD] [--apply]
+    bun run "$SCRIPTS_DIR/coach-wger-push-diet.ts" "$@"
     ;;
   --help|-h|help)
     echo ""
     echo "Usage: opencoach <command> [options]"
     echo ""
     echo "Data commands:"
-    echo "  save-session <type> --date YYYY-MM-DD       Validate + save session (in-place)"
-    echo "  save-session <type> <file_path>             Validate source file, write to <type>/<type>-<today>.json"
-    echo "  save-session all --date YYYY-MM-DD          Validate measures + diet + training in one command"
-    echo "  new-session <type> --date YYYY-MM-DD        Generate schema-valid JSON skeleton"
-    echo "  commit-session --date YYYY-MM-DD            Stage only allowed session files for date"
+    echo "  save-session <type> --date YYYY-MM-DD       Validate a draft (diet/training) or appointment"
+    echo "  save-session all --date YYYY-MM-DD          Validate diet draft + training draft + appointment"
+    echo "  new-session <type> --date YYYY-MM-DD        Generate a schema-valid draft (diet/training/appointment)"
+    echo "  commit-session --date YYYY-MM-DD            Stage appointment + profile + analytics for date"
     echo "  update-profile-from-appointment --date ...  Preview/apply preference changes to profile.json"
     echo ""
     echo "  Types for save-session / new-session:"
-    echo "    measures | diet | training | appointment | all"
+    echo "    diet | training | appointment | all"
+    echo ""
+    echo "wger delivery:"
+    echo "  wger-push --date YYYY-MM-DD [--apply]       Push training draft to wger (dry run by default)"
+    echo "  wger-push-diet --date YYYY-MM-DD [--apply]  Push diet draft to wger (dry run by default)"
     echo ""
     echo "Analysis commands:"
-    echo "  analyze-progress                            Calculate WROC + adjustment recommendations"
-    echo "  get-metric <type> <path> [n]                Fetch last N values for a metric"
-    echo "  checkin                                     Interactive weekly check-in (measures)"
+    echo "  analyze-progress                            WROC from wger measurements + recommendations"
+    echo "  checkin                                     Weekly check-in → wger measurements"
     echo ""
     echo "Setup commands:"
     echo "  setup-profile                               Initialize or update profile.json"

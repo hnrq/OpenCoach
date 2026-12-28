@@ -74,34 +74,24 @@ export const Exercise = z.object({
 	target: z.string().optional().describe("From ExerciseDB: first element of the uppercase targetMuscles array, e.g. 'PECTORALIS MAJOR STERNAL HEAD', 'BICEPS BRACHII'"),
 });
 
-export const MetabolicPrimer = z.object({
-	name: z.string().describe("Circuit name, e.g. 'AMRAP Circuit' or 'Tabata Protocol'"),
-	format: z.string().optional().describe("Format type: AMRAP | Tabata | EMOM | Interval"),
-	duration_min: z.number().optional().describe("Total primer duration in minutes, typically 6–10"),
-	protocol: z.string().optional().describe("Work/rest prescription, e.g. '20s work / 10s rest × 8 rounds'"),
-	instructions: z.string().optional().describe("Detailed instructions for the athlete"),
-	rpe_target: z.number().optional().describe("Target RPE for the primer, usually 8–9"),
-});
-
 export const DayType = z.object({
 	label: z.string().optional().describe("Human-readable label for this day type, e.g. 'Gym + Sport Day'"),
 	note: z.string().optional().describe("Coaching note about this day type"),
-	timing_note: z.string().optional().describe("When meals should be eaten relative to training"),
 	days: z.array(z.string()).optional()
 		.describe("Weekdays this type applies to, e.g. ['monday', 'wednesday', 'friday']"),
 	total_targets: z
 		.object({
 			calories: z.number().describe("Total kilocalories for this day type"),
-			protein_g: z.number().describe("Always = macro_rules.protein_g (LBM kg × 2.2). Constant across all day types."),
+			protein_g: z.number().describe("Grams of protein for this day type (LBM kg × 2.2)"),
 			carbs_g: z.number().describe("Variable carb target. Training days: 150–250g typical. Rest days: cut 20–40% from training day."),
-			fats_g: z.number().describe("Always ≥ macro_rules.fat_g (bodyweight kg × 0.8). Constant across all day types."),
+			fats_g: z.number().describe("Grams of fat for this day type (bodyweight kg × 0.8 floor)"),
 		})
 		.optional(),
 	macros_g: z
 		.object({
-			protein: z.number().describe("Grams of protein. Always = macro_rules.protein_g (LBM kg × 2.2). Constant across all day types."),
+			protein: z.number().describe("Grams of protein for this day type"),
 			carbs: z.number().describe("Variable carb target. Training days: 150–250g typical. Rest days: cut 20–40% from training day baseline."),
-			fat: z.number().describe("Grams of fat. Always ≥ macro_rules.fat_g (bodyweight kg × 0.8). Constant across all day types."),
+			fat: z.number().describe("Grams of fat for this day type"),
 		})
 		.optional(),
 	meals: z.array(Meal).optional().describe("Full meal breakdown — populate when specifying per-meal foods and macros"),
@@ -118,8 +108,6 @@ export const Session = z.object({
 	focus: z.string().optional().describe("Session label, e.g. 'Upper Body Push', 'Legs', 'Full Body'"),
 	scheduling_note: z.string().optional().describe("Note about scheduling, e.g. 'Must be 48h after sport'"),
 	estimated_duration_min: z.number().optional().describe("Estimated session duration in minutes"),
-	metabolic_primer: MetabolicPrimer.optional()
-		.describe("REQUIRED by Michaels methodology. Every session must open with a metabolic primer (AMRAP or Tabata)."),
 	exercises: z.array(Exercise).optional()
 		.describe("Working exercises from ExerciseDB only. Order: compound lifts first, accessories after."),
 	alternating_weeks: z
@@ -127,7 +115,6 @@ export const Session = z.object({
 			z.string(),
 			z.object({
 				label: z.string().optional().describe("Week label, e.g. 'Week A' or 'Week B'"),
-				metabolic_primer: MetabolicPrimer.optional(),
 				exercises: z.array(Exercise).optional(),
 			}),
 		)
@@ -150,41 +137,6 @@ export const Circuit = z.object({
 
 // ── Top-level document schemas ────────────────────────────────────────────────
 
-export const MeasuresSchema = z.object({
-	core_metrics: z.object({
-		weight: z.number().positive({ message: "Weight must be > 0" })
-			.describe("Athlete's current weight in kilograms"),
-		body_fat_pct: z
-			.number()
-			.min(1, { message: "Body fat must be ≥ 1%" })
-			.max(60, { message: "Body fat must be ≤ 60%" })
-			.describe("Body fat percentage (1–60%)"),
-	}),
-	mandatory_sites: z.object({
-		chest: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		waist_narrowest: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		umbilical: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		hip_widest: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		thigh_mid: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		bicep_flexed: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-		forearm: z.number().positive({ message: "must be > 0" }).describe("Circumference measurement in cm"),
-	}).describe("7-site body circumference measurements, all in centimetres"),
-	skin_folds: z.object({
-		chest: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		abdomen: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		thigh: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		tricep: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		suprailiac: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		subscapular: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-		midaxillary: z.number().positive({ message: "must be > 0" }).describe("Skinfold measurement in mm"),
-	}).optional().describe("7-site skinfold measurements, all in millimetres (optional)"),
-	appointment_notes: z.object({
-		energy_levels: z.string().describe("Subjective energy level report for the week"),
-		sleep: z.string().describe("Subjective sleep quality report for the week"),
-		coach_summary: z.string().describe("Head coach's summary of the check-in"),
-	}),
-});
-
 export const DietSchema = z
 	.object({
 		athlete: z.string().optional().describe("Athlete name — copy from profile.json"),
@@ -197,9 +149,7 @@ export const DietSchema = z
 		sport_context: SportContext.optional().describe("Passed in by Head Coach — do not derive independently"),
 		targets: z.record(z.string(), z.unknown()).optional().describe("Legacy field — ignore for new plans"),
 		inputs: z.record(z.string(), z.unknown()).optional()
-			.describe("Derived context from Head Coach: michaels_floors, sport_context passed as structured data"),
-		macro_rules: z.record(z.string(), z.unknown()).optional()
-			.describe("Michaels floors: protein_g_per_kg_lbm: 2.2, fat_g_per_kg_bodyweight: 0.8, protein_g: <LBM×2.2>, fat_g: <weight×0.8>"),
+			.describe("Derived context from Head Coach passed as structured data"),
 		// New schema: carb-cycling day types
 		day_types: z.record(z.string(), DayType).optional()
 			.describe("Carb-cycling day types (preferred over daily_targets). Common keys: gymOnly, legsDay, sportGym, restDay"),
@@ -211,14 +161,6 @@ export const DietSchema = z
 			})
 			.optional()
 			.describe("Legacy flat targets — only use when migrating old data. New plans must use day_types."),
-		weekly_schedule: z.record(z.string(), z.string()).optional()
-			.describe("Map of weekday to day type key, e.g. { monday: 'gymOnly', tuesday: 'sportGym', sunday: 'restDay' }"),
-		michaels_floors: z.record(z.string(), z.unknown()).optional()
-			.describe("Computed macro floors passed in by Head Coach: protein_floor_g (LBM×2.2), fat_floor_g (weight×0.8)"),
-		adjustments: z.record(z.string(), z.unknown()).optional()
-			.describe("Caloric adjustments with rationale, e.g. { reason: 'WROC below -0.3', carbs_delta_g: +20 }"),
-		rationale: z.array(z.string()).optional()
-			.describe("One sentence per reason the plan differs from the prior session. E.g. 'Carbs raised 20g — WROC below −0.3 kg/wk indicating under-recovery'"),
 	})
 	.refine((d) => d.day_types || d.daily_targets, {
 		message: "Diet file must have day_types (new schema) or daily_targets (legacy)",
@@ -245,7 +187,7 @@ export const TrainingSchema = z
 			.describe("General warmup structure: optional cardio, mobility drills, ramp sets for first lift"),
 		// New schema: sessions[]
 		sessions: z.array(Session).optional()
-			.describe("Array of training sessions (preferred format). Must include a metabolic_primer in every session."),
+			.describe("Array of training sessions (preferred format)"),
 		// Legacy schema: circuits[]
 		circuits: z.array(Circuit).optional()
 			.describe("Legacy circuit format — only use when migrating old data. New plans must use sessions[]."),
@@ -297,7 +239,6 @@ export const AppointmentSchema = z.object({
 
 // ── TypeScript types ──────────────────────────────────────────────────────────
 
-export type MeasuresSession = z.infer<typeof MeasuresSchema>;
 export type DietSession = z.infer<typeof DietSchema>;
 export type TrainingSession = z.infer<typeof TrainingSchema>;
 export type AppointmentArtifact = z.infer<typeof AppointmentSchema>;
@@ -308,7 +249,6 @@ export type SessionType = keyof typeof SCHEMAS;
 // ── Schema map (CLI lookup by type string) ────────────────────────────────────
 
 export const SCHEMAS = {
-	measures: MeasuresSchema,
 	diet: DietSchema,
 	training: TrainingSchema,
 	appointment: AppointmentSchema,

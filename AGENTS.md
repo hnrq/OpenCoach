@@ -8,24 +8,26 @@ plans out. Runs on Pi. Every plan goes through **Propose → Approve → Execute
 | Path | What |
 |---|---|
 | `profile.json` | Athlete demographics, sport goal, injuries, schedule |
-| `measures/` `diet/` `training/` `appointments/` | `<type>-YYYY-MM-DD.json` session data |
-| `analytics/wroc.json` | Latest progress analysis |
+| `appointments/` | `appointment-YYYY-MM-DD.json` — the decision audit trail |
+| `.drafts/` | Transient diet/training plan drafts (gitignored; pushed to wger, then removed) |
+| `analytics/wroc.json` | Latest progress analysis (computed from wger measurements) |
 | `.pi/agents/` | `dietitian` and `programmer` subagents |
 | `.pi/prompts/` | `/appointment`, `/checkin`, `/setup-profile` |
 | `.pi/context/coaching/` | Methodology, schemas, athlete notes |
 | `.pi/skills/opencoach/` | The `pnpm opencoach` CLI (scripts + Zod validation) |
-| `packages/schemas/src/` | Zod schemas — source of truth for every JSON file |
-| `ui/` | Read-only Astro viewer |
+| `packages/schemas/src/` | Zod schemas — draft + appointment file validation |
+| wger (`https://wger.hnrq.dev`) | **System of record** for measurements, nutrition plans, routines |
 
 ## CLI
 
 ```bash
 pnpm opencoach --help
-pnpm opencoach new-session <type> --date $(date +%F)   # measures|diet|training|appointment
-pnpm opencoach save-session all --date $(date +%F)     # validation gate
-pnpm opencoach analyze-progress                        # WROC + BF deltas
-pnpm opencoach get-metric measures .core_metrics.weight 5
-pnpm opencoach query "select date, json_extract(doc,'$.core_metrics.weight') kg from sessions where type='measures' order by date"
+pnpm opencoach checkin                                 # measurements → wger
+pnpm opencoach analyze-progress                        # WROC + BF deltas from wger measurements
+pnpm opencoach new-session <type> --date $(date +%F)   # diet|training|appointment (drafts in .drafts/)
+pnpm opencoach save-session all --date $(date +%F)     # validation gate on drafts + appointment
+pnpm opencoach wger-push --date $(date +%F) --apply    # training draft → wger routine
+pnpm opencoach wger-push-diet --date $(date +%F) --apply  # diet draft → wger nutrition plans
 pnpm opencoach commit-session --date $(date +%F)
 ```
 
@@ -34,10 +36,11 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
 
 ## The appointment
 
-1. **Intake** — both files must exist before anything else:
+1. **Intake** — profile must exist and today's measurements must be in wger:
    ```bash
    [ -f profile.json ] || pnpm opencoach setup-profile
-   [ -f measures/measures-$(date +%F).json ] || pnpm opencoach checkin
+   # measurements live in wger — if analyze-progress below shows a Latest date before today, run:
+   pnpm opencoach checkin
    ```
    Then read `profile.json` and derive:
    - `age` from `birth_date`
@@ -48,18 +51,20 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
    about? Also, any changes to your food preferences or new foods?"* Update
    `profile.json → injuries`, stage the rest as `preferences_delta`.
 
-3. **Analysis** — run `pnpm opencoach analyze-progress` yourself, inline. Present WROC
-   (kg/week), BF% delta, phase, recommendation. **APPROVAL GATE.**
-   Only one measures file → BASELINE: deltas are `null`, phase is `baseline`.
+3. **Analysis** — run `pnpm opencoach analyze-progress` yourself, inline (it reads the
+   measurements from wger). Present WROC (kg/week), BF% delta, phase, recommendation.
+   **APPROVAL GATE.** Only one measurement → BASELINE: deltas are `null`, phase is `baseline`.
 
 4. **Plans** — delegate `dietitian` and `programmer` in parallel with the derived values
-   only (`age`, `sport_context`, `michaels_floors`, WROC/BF deltas, context paths).
-   Present both plans together. **APPROVAL GATE.**
+   only (`age`, `sport_context`, `michaels_floors`, WROC/BF deltas, context paths). They
+   write **drafts** into `.drafts/`. Present both plans together. **APPROVAL GATE.**
 
 5. **Commit** — apply `preferences_delta` to `.pi/context/coaching/athlete-notes.md`, write
    `appointments/appointment-YYYY-MM-DD.json` (see below), then:
    ```bash
    pnpm opencoach save-session all --date $(date +%F)
+   pnpm opencoach wger-push --date $(date +%F) --apply        # training draft → wger (draft removed)
+   pnpm opencoach wger-push-diet --date $(date +%F) --apply   # diet draft → wger (draft removed)
    pnpm opencoach new-session appointment --date $(date +%F)
    pnpm opencoach save-session appointment --date $(date +%F)
    pnpm opencoach commit-session --date $(date +%F)
@@ -99,20 +104,23 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - **Context priority** when files conflict: `errors/` > `concepts/` > `guides/` > `lookup/`.
 - **Never hallucinate metrics.** Missing field → report `null`. A stall is addressed with
   caloric or volume changes, not invented numbers.
-- **Michaels is mandatory**: Metabolic Primer in every session, protein ≥ 2.2 g/kg LBM,
-  fats ≥ 0.8 g/kg, Energy Availability never below 30 kcal/kg FFM/day.
+- **Michaels is mandatory**: protein ≥ 2.2 g/kg LBM, fats ≥ 0.8 g/kg, Energy Availability
+  never below 30 kcal/kg FFM/day.
 - **Full exercise detail** in every training session: name, sets, reps, RPE, coaching note.
 - **Exercise data** comes from the ExerciseDB MCP (`RAPIDAPI_KEY`). No hardcoded library.
   Every exercise records the `exerciseId` it returned — `save-session` rejects training files
   whose exercises lack one (`--allow-missing-exercise-ids` only for legacy imports).
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
-- **Optional delivery**: `pnpm opencoach wger-push --date <date>` pushes the approved plan to the
-  self-hosted wger instance (dry run by default, `--apply` writes; empty sessions are skipped).
-  Unrecognised exercise names are reported, never guessed — approve them in
-  `.pi/context/coaching/lookup/wger-aliases.json`.
-- **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance for logged workouts and
-  exercises. Token comes from `~/.config/opencoach/wger.token`; `MCP_TOOLS` narrows its 88 tools to
-  the coach set. Push writes through the CLI, read back through the MCP.
+- **wger is the store**: measurements, nutrition plans and routines live in wger
+  (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only `appointments/`,
+  `profile.json`, `athlete-notes.md` and `analytics/wroc.json`.
+- **Delivery**: `wger-push --date <date> --apply` (training) and `wger-push-diet --date <date>
+  --apply` read the draft from `.drafts/`, push it and delete the draft. Both are dry runs by
+  default. Unrecognised exercise/food names are reported, never guessed — approve them in
+  `.pi/context/coaching/lookup/wger-aliases.json` and `wger-ingredients.json`.
+- **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance. Token comes from
+  `~/.config/opencoach/wger.token`; `MCP_TOOLS` narrows its 88 tools to the coach set. The wger
+  account (`coach`) is a superuser — the agent's access to create/edit on the athlete's behalf.
 
 ## Tooling: context-mode and graphify
 

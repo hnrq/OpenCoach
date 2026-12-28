@@ -23,9 +23,6 @@ any unrelated tracked-file changes. Does NOT create the commit —
 run  git commit -m "..."  after reviewing the staged set.
 
 Allowed files:
-  measures/measures-<date>.json
-  diet/diet-<date>.json
-  training/training-<date>.json
   appointments/appointment-<date>.json  (if it exists)
   analytics/wroc.json
   profile.json
@@ -110,11 +107,9 @@ function main() {
   // Build the allowed set (normalised to forward slashes for comparison)
   const root = process.cwd();
   const allowedSet: string[] = [
-    `measures/measures-${date}.json`,
-    `diet/diet-${date}.json`,
-    `training/training-${date}.json`,
     `analytics/wroc.json`,
     `profile.json`,
+    `.pi/context/coaching/athlete-notes.md`,
   ];
 
   // Include appointment file only if it exists

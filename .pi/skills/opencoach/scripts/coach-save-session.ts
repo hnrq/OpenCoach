@@ -4,17 +4,17 @@ import { SCHEMAS } from "../../../../packages/schemas/src/index.ts";
 
 /**
  * OpenCoach: coach-save-session.ts
- * Validates and saves JSON data for measures, diet, training, or appointment.
+ * Validates plan drafts (diet, training) and the appointment artifact.
  *
  * Usage:
  *   save-session <type> --date YYYY-MM-DD       # in-place validate at <type>/<type>-<date>.json
  *   save-session <type> <json_file_path>        # validate source, write to <type>/<type>-<today>.json
- *   save-session all --date YYYY-MM-DD          # validate measures + diet + training + appointment
+ *   save-session all --date YYYY-MM-DD          # validate diet draft + training draft + appointment
  *   save-session --help
  */
 
 type SessionType = keyof typeof SCHEMAS;
-const ALL_TYPES: SessionType[] = ["measures", "diet", "training", "appointment"];
+const ALL_TYPES: SessionType[] = ["diet", "training", "appointment"];
 const VALID_TYPES = [...ALL_TYPES, "all"];
 
 // ── Forbidden path guard ──────────────────────────────────────────────────────
@@ -37,7 +37,7 @@ function resolvePath(type: SessionType, date: string): string {
 	if (type === "appointment") {
 		return path.join(root, "appointments", `appointment-${date}.json`);
 	}
-	return path.join(root, type, `${type}-${date}.json`);
+	return path.join(root, ".drafts", `${type}-${date}.json`);
 }
 
 /**
@@ -127,11 +127,10 @@ function printHelp() {
 Usage: opencoach save-session <type> [options]
 
 Types:
-  measures     Anthropometric check-in data
-  diet         Nutritional plan (Michaels methodology)
-  training     Training session plan
+  diet         Nutritional plan draft (.drafts/diet-YYYY-MM-DD.json)
+  training     Training session plan draft (.drafts/training-YYYY-MM-DD.json)
   appointment  Appointment artifact (decisions + preference deltas)
-  all          Save measures + diet + training + appointment in one command (requires --date)
+  all          Validate diet + training + appointment in one command (requires --date)
 
 Options:
   --date YYYY-MM-DD   Resolve path automatically as <type>/<type>-YYYY-MM-DD.json
@@ -142,7 +141,6 @@ Options:
   --help              Show this help
 
 Examples:
-  opencoach save-session measures --date 2026-04-05
   opencoach save-session diet --date 2026-04-05
   opencoach save-session all --date 2026-04-05
   opencoach save-session training /tmp/draft-training.json

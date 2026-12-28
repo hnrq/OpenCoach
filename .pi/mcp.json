@@ -16,15 +16,22 @@
     },
     "wger": {
       "command": "~/.local/bin/uvx",
-      "args": ["wger-mcp", "--transport", "stdio"],
+      "args": [
+        "wger-mcp",
+        "--transport",
+        "stdio"
+      ],
       "env": {
-        "WGER_BASE_URL": "http://192.168.15.8:8000",
+        "WGER_BASE_URL": "https://wger.hnrq.dev",
         "WGER_API_KEY": "!cat /home/dalborga/.config/opencoach/wger.token",
-        "MCP_TOOLS": "routines,workout_logs,workout_sessions,exercises,analytics"
+        "MCP_TOOLS": "routines,workout_logs,workout_sessions,exercises,analytics,nutrition,measurements,body_weight"
       },
       "exposure": "deferred",
       "description": "wger - self-hosted training front-end: routines pushed by OpenCoach, logged workouts, exercise catalogue"
     },
-    "linear": { "url": "https://mcp.linear.app/mcp", "enabled": false }
+    "linear": {
+      "url": "https://mcp.linear.app/mcp",
+      "enabled": false
+    }
   }
 }

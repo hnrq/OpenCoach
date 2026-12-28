@@ -1,7 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type {
-  MeasuresSession,
   DietSession,
   TrainingSession,
   AppointmentArtifact,
@@ -16,8 +15,8 @@ import type {
  *   new-session --help
  */
 
-type SessionType = 'measures' | 'diet' | 'training' | 'appointment';
-const VALID_TYPES: SessionType[] = ['measures', 'diet', 'training', 'appointment'];
+type SessionType = 'diet' | 'training' | 'appointment';
+const VALID_TYPES: SessionType[] = ['diet', 'training', 'appointment'];
 
 // ── Path resolution ───────────────────────────────────────────────────────────
 
@@ -26,53 +25,22 @@ function resolvePath(type: SessionType, date: string): string {
   if (type === 'appointment') {
     return path.join(root, 'appointments', `appointment-${date}.json`);
   }
-  return path.join(root, type, `${type}-${date}.json`);
+  return path.join(root, '.drafts', `${type}-${date}.json`);
 }
 
 // ── Skeleton generators ───────────────────────────────────────────────────────
-
-function measuresSkeleton(_date: string): MeasuresSession {
-  return {
-    core_metrics: {
-      weight: 0,
-      body_fat_pct: 0,
-    },
-    mandatory_sites: {
-      chest: 0,
-      waist_narrowest: 0,
-      umbilical: 0,
-      hip_widest: 0,
-      thigh_mid: 0,
-      bicep_flexed: 0,
-      forearm: 0,
-    },
-    appointment_notes: {
-      goal: "",
-      energy_levels: "",
-      sleep: "",
-      coach_summary: "",
-    },
-  };
-}
 
 function dietSkeleton(date: string): DietSession {
   return {
     athlete: "",
     date,
     methodology: "Michaels",
-    macro_rules: {
-      protein_g_per_kg_lbm: 2.2,
-      fat_g_per_kg_bodyweight: 0.8,
-      protein_g: 0,
-      fat_g: 0,
-    },
     day_types: {
-      gymOnly:   { days: ["monday", "wednesday", "friday"], macros_g: { protein: 0, carbs: 0, fat: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
-      legsDay:   { days: ["wednesday"],                     macros_g: { protein: 0, carbs: 0, fat: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
-      sportGym:  { days: ["tuesday", "thursday"],           macros_g: { protein: 0, carbs: 0, fat: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
-      restDay:   { days: ["sunday"],                        macros_g: { protein: 0, carbs: 0, fat: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
+      gymOnly:   { days: ["monday", "wednesday", "friday"], total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
+      legsDay:   { days: ["wednesday"],                     total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
+      sportGym:  { days: ["tuesday", "thursday"],           total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
+      restDay:   { days: ["sunday"],                        total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
     },
-    rationale: [],
   };
 }
 
@@ -129,9 +97,8 @@ function appointmentSkeleton(date: string): AppointmentArtifact {
   };
 }
 
-function buildSkeleton(type: SessionType, date: string): MeasuresSession | DietSession | TrainingSession | AppointmentArtifact {
+function buildSkeleton(type: SessionType, date: string): DietSession | TrainingSession | AppointmentArtifact {
   switch (type) {
-    case 'measures':    return measuresSkeleton(date);
     case 'diet':        return dietSkeleton(date);
     case 'training':    return trainingSkeleton(date);
     case 'appointment': return appointmentSkeleton(date);
@@ -145,10 +112,9 @@ function printHelp() {
 Usage: opencoach new-session <type> --date YYYY-MM-DD [--force]
 
 Types:
-  measures     Anthropometric check-in skeleton
-  diet         Nutritional plan skeleton (day_types: gymOnly/legsDay/sportGym/restDay)
-  training     Training plan skeleton (sessions: [])
-  appointment  Appointment artifact skeleton (decisions + preferences_delta)
+  diet         Nutritional plan draft (day_types: gymOnly/futsalGym/restDay)
+  training     Training plan draft (sessions: [])
+  appointment  Appointment artifact (decisions + preferences_delta)
 
 Options:
   --date YYYY-MM-DD   Target date for the session file (required)
@@ -156,13 +122,11 @@ Options:
   --help              Show this help
 
 Output paths:
-  measures    → measures/measures-YYYY-MM-DD.json
-  diet        → diet/diet-YYYY-MM-DD.json
-  training    → training/training-YYYY-MM-DD.json
+  diet        → .drafts/diet-YYYY-MM-DD.json      (pushed to wger, then removed)
+  training    → .drafts/training-YYYY-MM-DD.json  (pushed to wger, then removed)
   appointment → appointments/appointment-YYYY-MM-DD.json
 
 Examples:
-  opencoach new-session measures --date 2026-04-05
   opencoach new-session diet --date 2026-04-05
   opencoach new-session appointment --date 2026-04-05 --force
 
