@@ -64,15 +64,9 @@ function loadIngredientMap(): Record<string, number> {
 /** wger caps meal names at 25 chars and plan descriptions at 80. */
 const clip = (s: string, max: number) => (s.length <= max ? s : `${s.slice(0, max - 1).trimEnd()}…`);
 
-const DAY_ABBR: Record<string, string> = {
-  monday: "mon", tuesday: "tue", wednesday: "wed", thursday: "thu",
-  friday: "fri", saturday: "sat", sunday: "sun",
-};
-
+/** Plan label as given — weekdays are NOT appended (wger has no weekday concept). */
 function planDescription(key: string, dayType: any): string {
-  const label = dayType.label ?? key;
-  const days = (dayType.days ?? []).map((d: string) => DAY_ABBR[norm(d)] ?? d);
-  return clip(days.length ? `${label} — ${days.join(", ")}` : label, 80);
+  return clip(String(dayType.label ?? key), 80);
 }
 
 async function main() {
