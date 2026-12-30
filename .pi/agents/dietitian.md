@@ -62,7 +62,7 @@ Use these together to shape macro targets and carb cycling strategy.
    # Populate athletes/<slug>/.drafts/diet-YYYY-MM-DD.json (Head Coach pushes it and removes the draft)
    pnpm opencoach --athlete <slug> diet-check --date $(date +%Y-%m-%d)
    ```
-   Follow the field guide in `.pi/context/coaching/schemas/diet-schema.md`. Use `day_types` (not `daily_targets`). Do not report done if `diet-check` exits non-zero (missing ingredient macros or Michaels floor violation).
+   Follow the field guide in `.pi/context/coaching/schemas/diet-schema.md`. Use `day_types` (not `daily_targets`) and leave their optional `days` weekday lists empty unless the athlete named their training days. Do not report done if `diet-check` exits non-zero (missing ingredient macros or Michaels floor violation).
 
 # Nutrient Timing & Energy Availability
 

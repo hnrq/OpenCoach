@@ -21,7 +21,7 @@ For each field marked ✗ or missing, ask the athlete before proceeding.
 | Sleep quality | Ask the athlete at appointment start | Yes |
 | Target weight | `profile.json` | Yes |
 | Sport goal | `profile.json` | Yes |
-| Training schedule (days + timing) | `profile.json` | Yes |
+| Training schedule (sessions per week + timing) | `profile.json` | Yes |
 | Food preferences (primary list) | `athlete-notes.md` → Food Preferences | Yes |
 | Fixed meals | `athlete-notes.md` → Food Preferences | Yes |
 | Available equipment | `athlete-notes.md` → Equipment Available | Yes |
@@ -32,7 +32,7 @@ For each field marked ✗ or missing, ask the athlete before proceeding.
 ```
 [ ] today's measurements exist in wger (run `pnpm opencoach checkin` if not)
 [ ] athlete-notes.md has Food Preferences section populated
-[ ] profile.json has training_schedule populated
+[ ] profile.json has training_schedule populated (sessions_per_week at minimum; weekdays only if the athlete gave them)
 [ ] profile.json has target_weight_kg populated
 [ ] analytics/wroc.json exists (create if missing: `pnpm opencoach analyze-progress`)
 ```

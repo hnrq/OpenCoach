@@ -1,0 +1,27 @@
+{
+  "athlete": "hana",
+  "target_wroc_kg_week": {
+    "min": -0.7,
+    "max": -0.3
+  },
+  "target_weight_kg": {
+    "min": 90,
+    "max": 90
+  },
+  "entries": [
+    {
+      "date": "2026-12-30",
+      "weight_kg": 145,
+      "body_fat_pct": 37,
+      "lbm_kg": 91.35,
+      "fat_mass_kg": 53.65
+    }
+  ],
+  "wroc_windows": [],
+  "next_review_date": "2027-01-13",
+  "adjustment_rules": {
+    "stall": "WROC outside -0.7 to -0.3 kg/week at 14-day review → adjust training-day carbs by 20g",
+    "overshoot": "WROC outside -0.7 to -0.3 kg/week at 14-day review → adjust training-day carbs by 20g",
+    "lbm_loss_alert": "If LBM drops > 0.5 kg between sessions → increase protein and review caloric deficit immediately"
+  }
+}

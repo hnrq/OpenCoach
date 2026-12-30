@@ -17,15 +17,15 @@ import {
  */
 
 interface MeasuresSession {
-  core_metrics: { weight: number; body_fat_pct: number };
+  core_metrics: { weight: number; body_fat_pct?: number };
   mandatory_sites: {
-    chest: number;
-    waist_narrowest: number;
-    umbilical: number;
-    hip_widest: number;
-    thigh_mid: number;
-    bicep_flexed: number;
-    forearm: number;
+    chest?: number;
+    waist_narrowest?: number;
+    umbilical?: number;
+    hip_widest?: number;
+    thigh_mid?: number;
+    bicep_flexed?: number;
+    forearm?: number;
   };
   skin_folds?: {
     chest: number;
@@ -125,17 +125,18 @@ async function main() {
   console.log('  Previous values shown as (prev: X) for reference.\n');
 
   try {
+    // Only weight is required — anything the athlete cannot measure is skipped, never guessed.
     const weight = await promptNumber(rl, 'Weight', 'kg', prev.core_metrics?.weight);
-    const body_fat_pct = await promptNumber(rl, 'Body fat %', '%', prev.core_metrics?.body_fat_pct, 1, 60);
+    const body_fat_pct = await promptOptionalNumber(rl, 'Body fat %', '%', prev.core_metrics?.body_fat_pct, 1, 60);
 
     console.log('\n  — Tape measurements (cm) —');
-    const chest           = await promptNumber(rl, 'Chest',           'cm', prev.mandatory_sites?.chest);
-    const waist_narrowest = await promptNumber(rl, 'Waist narrowest', 'cm', prev.mandatory_sites?.waist_narrowest);
-    const umbilical       = await promptNumber(rl, 'Umbilical',       'cm', prev.mandatory_sites?.umbilical);
-    const hip_widest      = await promptNumber(rl, 'Hip widest',      'cm', prev.mandatory_sites?.hip_widest);
-    const thigh_mid       = await promptNumber(rl, 'Thigh mid',       'cm', prev.mandatory_sites?.thigh_mid);
-    const bicep_flexed    = await promptNumber(rl, 'Bicep flexed',    'cm', prev.mandatory_sites?.bicep_flexed);
-    const forearm         = await promptNumber(rl, 'Forearm',         'cm', prev.mandatory_sites?.forearm);
+    const chest           = await promptOptionalNumber(rl, 'Chest',           'cm', prev.mandatory_sites?.chest);
+    const waist_narrowest = await promptOptionalNumber(rl, 'Waist narrowest', 'cm', prev.mandatory_sites?.waist_narrowest);
+    const umbilical       = await promptOptionalNumber(rl, 'Umbilical',       'cm', prev.mandatory_sites?.umbilical);
+    const hip_widest      = await promptOptionalNumber(rl, 'Hip widest',      'cm', prev.mandatory_sites?.hip_widest);
+    const thigh_mid       = await promptOptionalNumber(rl, 'Thigh mid',       'cm', prev.mandatory_sites?.thigh_mid);
+    const bicep_flexed    = await promptOptionalNumber(rl, 'Bicep flexed',    'cm', prev.mandatory_sites?.bicep_flexed);
+    const forearm         = await promptOptionalNumber(rl, 'Forearm',         'cm', prev.mandatory_sites?.forearm);
 
     console.log('\n  — Skinfold measurements (mm, optional) —');
     const sf_chest       = await promptOptionalNumber(rl, 'Chest',       'mm', prev.skin_folds?.chest);
@@ -185,7 +186,7 @@ async function main() {
     if (prev.core_metrics?.weight !== undefined) {
       const sign = (n: string) => parseFloat(n) > 0 ? `+${n}` : n;
       const dW = (weight - prev.core_metrics.weight).toFixed(1);
-      const bfDelta = prev.core_metrics.body_fat_pct !== undefined
+      const bfDelta = prev.core_metrics.body_fat_pct !== undefined && body_fat_pct !== undefined
         ? ` (${sign((body_fat_pct - prev.core_metrics.body_fat_pct).toFixed(1))}%)`
         : '';
       console.log(`\n✓ ${kinds.length} measurements saved to wger (${today()}).`);

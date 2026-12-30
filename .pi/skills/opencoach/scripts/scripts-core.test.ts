@@ -1,9 +1,9 @@
 import { expect, test } from "bun:test";
-import { localDate, michaelsFloors, norm } from "./wger-client.ts";
+import { localDate, michaelsFloors, norm, rpeToRir } from "./wger-client.ts";
 import { baseConfig, parseComment } from "./coach-wger-pull.ts";
 import { fieldChanges, keyExercises } from "./coach-wger-diff.ts";
 import { targetDeviates } from "./coach-diet-check.ts";
-import { inferPhase, selectTargetWroc } from "./coach-analyze-progress.ts";
+import { bodyLabel, inferPhase, selectTargetWroc } from "./coach-analyze-progress.ts";
 import { applyDelta } from "./coach-update-profile.ts";
 
 test("localDate returns YYYY-MM-DD in local timezone", () => {
@@ -77,4 +77,19 @@ test("applyDelta rejects unknown training_schedule fields", () => {
   ).toThrow(/Invalid training_schedule field/);
   const updated = applyDelta({ training_schedule: {} }, { schedule_changes: [{ field: "rest_days", value: ["sunday"] }] });
   expect(updated.training_schedule.rest_days).toEqual(["sunday"]);
+});
+
+test("bodyLabel reports missing body fat as null instead of inventing a value", () => {
+  const noBf = { date: "2026-12-30", weight_kg: 145, body_fat_pct: null, lbm_kg: null, fat_mass_kg: null };
+  expect(bodyLabel(noBf)).toBe("BF null / LBM null");
+  const withBf = { date: "2027-01-13", weight_kg: 143, body_fat_pct: 38.5, lbm_kg: 87.95, fat_mass_kg: 55.05 };
+  expect(bodyLabel(withBf)).toBe("38.5% BF / LBM 87.95kg");
+});
+
+test("rpeToRir drops RIR values wger refuses (above 4.5, below 0)", () => {
+  expect(rpeToRir("6-7")).toEqual([3, 4]);
+  expect(rpeToRir(8)).toEqual([2, null]);
+  expect(rpeToRir(3)).toEqual([null, null]); // warmup: RIR 7 is not a valid wger option
+  expect(rpeToRir("4-5")).toEqual([null, null]); // RIR 5-6 is above wger's 4.5 cap
+  expect(rpeToRir("5.5-6")).toEqual([4, 4.5]);
 });

@@ -20,8 +20,9 @@ A=athletes/<slug>
 
 # New athlete: setup-profile is an interactive form, so it cannot be driven from here.
 # Collect name, gender, birth_date, height_cm, sport_goal, target_weight_kg and
-# training_schedule (sport_days, sport_timing, gym_days, gym_timing_on_sport_days,
-# rest_days) in conversation, then write $A/profile.json directly — same shape
+# training_schedule (sessions_per_week; sport_days, sport_timing, gym_days,
+# gym_timing_on_sport_days, rest_days — weekday lists only when the athlete names days,
+# otherwise leave them []) in conversation, then write $A/profile.json directly — same shape
 # coach-setup-profile.ts writes.
 ls $A/profile.json 2>/dev/null || echo "NEW ATHLETE — collect the fields above and write $A/profile.json"
 cat $A/profile.json 2>/dev/null

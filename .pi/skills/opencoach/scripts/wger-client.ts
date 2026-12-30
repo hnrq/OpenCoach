@@ -30,9 +30,11 @@ export function toRange(value: unknown): [number | null, number | null] {
 export function rpeToRir(value: unknown): [number | null, number | null] {
   const [lo, hi] = toRange(value);
   if (lo === null || lo > 10) return [null, null];
-  if (hi === null) return [10 - lo, null];
+  // wger only accepts RIR in [0, 4.5] — an easy warmup set (RPE 3 → RIR 7) has no RIR value to record.
+  const valid = (n: number) => (n >= 0 && n <= 4.5 ? n : null);
+  if (hi === null) return [valid(10 - lo), null];
   if (hi > 10) return [null, null];
-  return [10 - hi, 10 - lo];
+  return [valid(10 - hi), valid(10 - lo)];
 }
 
 export const INGREDIENT_MAP_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-ingredients.json");

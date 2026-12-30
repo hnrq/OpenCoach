@@ -98,6 +98,7 @@ function printDiff(diffs: DiffLine[]) {
 // ── Apply delta ───────────────────────────────────────────────────────────────
 
 const SCHEDULE_FIELDS = new Set([
+  'sessions_per_week',
   'sport_days',
   'sport_timing',
   'gym_days',

@@ -10,6 +10,7 @@ import { athletePaths } from './athlete.ts';
  */
 
 interface TrainingSchedule {
+  sessions_per_week: number;
   sport_days: string[];
   sport_timing: string;
   gym_days: string[];
@@ -158,12 +159,17 @@ async function main() {
     // ── Training Schedule ─────────────────────────
     console.log('\n  [ Training Schedule ]');
 
-    const gym_days = await promptDays(rl, 'Gym days', existing.training_schedule?.gym_days);
+    // Session count is what the plan needs; weekdays are only stored when the athlete names them.
+    const gymSessions = await promptField(
+      rl, 'Gym sessions per week', existing.training_schedule?.sessions_per_week ?? (existing.training_schedule?.gym_days?.length || undefined)
+    );
+    const sessions_per_week = parseInt(gymSessions, 10) || 0;
+
+    const gym_days = await promptDays(rl, 'Gym days (0 or Enter to leave the days open)', existing.training_schedule?.gym_days, true);
     const sport_days = await promptDays(rl, 'Sport / cardio days (0 for none)', existing.training_schedule?.sport_days, true);
 
     const allTrainingDays = [...new Set([...gym_days, ...sport_days])];
-    const rest_days = DAYS.filter(d => !allTrainingDays.includes(d));
-    console.log(`  → Rest days (auto-derived): ${rest_days.length ? rest_days.join(', ') : 'none'}`);
+    const rest_days = allTrainingDays.length ? DAYS.filter(d => !allTrainingDays.includes(d)) : [];
 
     let sport_timing = 'evening';
     let gym_timing_on_sport_days = 'morning';
@@ -192,6 +198,7 @@ async function main() {
       sport_goal,
       target_weight_kg: { min: tw_min, max: tw_max },
       training_schedule: {
+        sessions_per_week,
         sport_days,
         sport_timing,
         gym_days,
@@ -208,7 +215,7 @@ async function main() {
     console.log(`\n✓ ${path.relative(process.cwd(), PROFILE_PATH)} saved.`);
     console.log(`  ${gender} · Age ${age} · ${height_cm} cm · ${sport_goal}`);
     console.log(`  Target: ${tw_min}–${tw_max} kg`);
-    console.log(`  Gym days: ${gym_days.join(', ') || 'none'}`);
+    console.log(`  Gym: ${sessions_per_week}x/week${gym_days.length ? ` (${gym_days.join(', ')})` : ' — days open'}`);
     if (sport_days.length > 0) {
       console.log(`  Sport / cardio days: ${sport_days.join(', ')} (${sport_timing})`);
     } else {

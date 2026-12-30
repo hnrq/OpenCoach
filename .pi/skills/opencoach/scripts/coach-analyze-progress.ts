@@ -13,9 +13,9 @@ import { athletePaths } from './athlete.ts';
 interface WROCEntry {
   date: string;
   weight_kg: number;
-  body_fat_pct: number;
-  lbm_kg: number;
-  fat_mass_kg: number;
+  body_fat_pct: number | null;
+  lbm_kg: number | null;
+  fat_mass_kg: number | null;
 }
 
 interface WROCWindow {
@@ -110,15 +110,20 @@ async function loadEntries(): Promise<WROCEntry[]> {
   }
 
   return [...byDate.entries()]
-    .filter(([, v]) => typeof v.weight === 'number' && typeof v.bf === 'number')
+    .filter(([, v]) => typeof v.weight === 'number')
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, v]) => ({
       date,
       weight_kg: v.weight!,
-      body_fat_pct: v.bf!,
-      lbm_kg: parseFloat((v.weight! * (1 - v.bf! / 100)).toFixed(2)),
-      fat_mass_kg: parseFloat((v.weight! * (v.bf! / 100)).toFixed(2)),
+      body_fat_pct: v.bf ?? null,
+      lbm_kg: v.bf === undefined ? null : parseFloat((v.weight! * (1 - v.bf / 100)).toFixed(2)),
+      fat_mass_kg: v.bf === undefined ? null : parseFloat((v.weight! * (v.bf / 100)).toFixed(2)),
     }));
+}
+
+/** BF and LBM print as null when the athlete has no body-fat reading — never filled in. */
+export function bodyLabel(e: WROCEntry): string {
+  return e.body_fat_pct === null ? 'BF null / LBM null' : `${e.body_fat_pct}% BF / LBM ${e.lbm_kg}kg`;
 }
 
 async function main() {
@@ -177,7 +182,7 @@ async function main() {
     wroc.next_review_date = addDays(latestEntry.date, 14);
     persistWROC(wrocPath, wroc);
     console.log('\n--- Progress Analysis ---');
-    console.log(`Latest:    ${latestEntry.date} — ${latestEntry.weight_kg}kg / ${latestEntry.body_fat_pct}% BF / LBM ${latestEntry.lbm_kg}kg`);
+    console.log(`Latest:    ${latestEntry.date} — ${latestEntry.weight_kg}kg / ${bodyLabel(latestEntry)}`);
     console.log(`Status:    BASELINE — need ≥2 measurements for WROC/BF deltas`);
     console.log(`Plan recommendation: Baseline cut (goal-driven). No carb adjustments until ≥14d window.`);
     console.log(`Next review: ${wroc.next_review_date}`);
@@ -194,8 +199,8 @@ async function main() {
   persistWROC(wrocPath, wroc);
 
   console.log('\n--- Progress Analysis ---');
-  console.log(`Latest:    ${latest.date} — ${latest.weight_kg}kg / ${latest.body_fat_pct}% BF / LBM ${latest.lbm_kg}kg`);
-  console.log(`Previous:  ${prev.date} — ${prev.weight_kg}kg / ${prev.body_fat_pct}% BF`);
+  console.log(`Latest:    ${latest.date} — ${latest.weight_kg}kg / ${bodyLabel(latest)}`);
+  console.log(`Previous:  ${prev.date} — ${prev.weight_kg}kg / ${bodyLabel(prev)}`);
   console.log(`Window:    ${daysSinceLast} days`);
   console.log(`WROC:      ${latestWindow.wroc_kg_week > 0 ? '+' : ''}${latestWindow.wroc_kg_week} kg/week`);
   console.log(`Target:    ${wroc.target_wroc_kg_week.min} to ${wroc.target_wroc_kg_week.max} kg/week`);

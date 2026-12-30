@@ -1,0 +1,94 @@
+{
+  "date": "2026-12-30",
+  "athlete": "hana",
+  "decisions": [
+    {
+      "key": "first_appointment",
+      "value": true
+    },
+    {
+      "key": "phase",
+      "value": "baseline — first measurement, no 14-day WROC window; next review 2027-01-13"
+    },
+    {
+      "key": "plan_basis",
+      "value": "goal-driven baseline cut, 145 kg to 90 kg"
+    },
+    {
+      "key": "sessions_per_week",
+      "value": 2
+    },
+    {
+      "key": "session_days",
+      "value": "open — athlete picks any 2 days at least 48h apart; no weekday labels stored"
+    },
+    {
+      "key": "training_shape",
+      "value": "one full-body session template repeated twice a week, expandable to 3x/week without new programming"
+    },
+    {
+      "key": "split",
+      "value": "full body (no A/B split)"
+    },
+    {
+      "key": "no_jumping",
+      "value": true
+    },
+    {
+      "key": "low_impact_only",
+      "value": true
+    },
+    {
+      "key": "body_fat_pct",
+      "value": 37
+    },
+    {
+      "key": "body_fat_source",
+      "value": "provisional athlete estimate, not measured — recorded in wger with a PROVISIONAL note"
+    },
+    {
+      "key": "meals_per_day",
+      "value": 3
+    },
+    {
+      "key": "fixed_meal",
+      "value": "lunch — rice + beans + chicken/beef + veg on every day type"
+    },
+    {
+      "key": "veg_uncounted",
+      "value": "broccoli, tomato, onion, bell pepper are free and not macro-counted (no wger ingredient rows exist)"
+    },
+    {
+      "key": "cardio",
+      "value": "15-20 min easy incline walk after lifting"
+    },
+    {
+      "key": "energy_levels",
+      "value": "medium"
+    },
+    {
+      "key": "sleep_hours",
+      "value": 8
+    }
+  ],
+  "preferences_delta": {
+    "food_swaps": [],
+    "food_additions": [],
+    "food_removals": [],
+    "constraints_added": [
+      "obesity class III (BMI ~45 at 145 kg) — low-impact selection, no jumping/plyometrics yet, stop any set at joint pain >3/10",
+      "gym beginner — 2 sessions/week, days are flexible (any 2 days, >=48h apart)",
+      "veg is free and uncounted — broccoli, tomato, onion, bell pepper are not in the wger ingredient catalogue"
+    ],
+    "constraints_removed": [],
+    "schedule_changes": []
+  },
+  "plan_rationale_deltas": [
+    "First appointment with no prior plan — baseline only, so no carb or volume adjustment is made before the 2027-01-13 review.",
+    "Single full-body template run twice a week instead of an A/B split: two sessions give every muscle twice-weekly frequency, and expanding to 3x/week needs no new programming.",
+    "Machine and cable movements replace barbell squat and deadlift from the floor because of class III obesity joint load at 145 kg.",
+    "Body fat was unavailable at intake, so a provisional 37% estimate was recorded to derive LBM 91.35 kg and hold the 201 g protein floor; it must be replaced by a measured reading.",
+    "Veg is planned as free and uncounted because wger's catalogue has no plain vegetable rows to macro-count."
+  ],
+  "notes": "New athlete, first appointment. wger account hana created (id 8), password shown once. Only weight (145 kg) is measured; body fat 37% is a provisional estimate, tape sites and skinfolds are intentionally missing. Diet plan is flagged for the missing vegetable ingredients in wger; Head Coach approved free uncounted veg. Session weekdays intentionally not stored — added an optional sessions_per_week field to profile.json and made weekday prompts optional in coach-setup-profile (flow change requested during this appointment). analyze-progress now reports weight-only entries as BASELINE instead of dropping them, and checkin accepts Enter to skip BF/tape."
+}

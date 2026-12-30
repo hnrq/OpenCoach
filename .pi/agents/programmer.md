@@ -75,7 +75,7 @@ wger is the exercise source: query the cached index with `pnpm opencoach find-ex
    pnpm opencoach --athlete <slug> new-session training --date $(date +%Y-%m-%d)
    # Populate athletes/<slug>/.drafts/training-YYYY-MM-DD.json (Head Coach diffs/pushes it and removes the draft)
    ```
-   Follow the field guide in `.pi/context/coaching/schemas/training-schema.md`. Use `sessions[]` (not `circuits`). Keep `day` ≤ 20 chars and each `note` ≤ 200 chars (wger limits).
+   Follow the field guide in `.pi/context/coaching/schemas/training-schema.md`. Use `sessions[]` (not `circuits`). `day` is a session name from its content ('Full Body', 'Push A') — never a weekday; the athlete assigns days unless they named them in the session. Keep `day` ≤ 20 chars and each `note` ≤ 200 chars (wger limits).
 
 # Exercise Selection
 
