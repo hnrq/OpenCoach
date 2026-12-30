@@ -44,7 +44,7 @@ _Object containing the following properties:_
 
 | Property | Description | Type |
 |:---|:---|:---|
-| `athlete` | Athlete name — copy from profile.json | `string` |
+| `athlete` | Athlete's wger username (e.g. 'carol') — read from wger; no personal name is stored | `string` |
 | `date` | Session date in YYYY-MM-DD format | `string` (_regex: `/^\d{4}-\d{2}-\d{2}$/`_) |
 | `methodology` | Always 'Michaels' | `string` |
 | `sport_context` | Passed in by Head Coach — do not derive independently | _Object with properties:_; `sport` (\*): `string` - Athlete's primary sport, e.g. 'Futsal', 'Muay Thai', 'Bodybuilding'; `mapped_to`: `string` - Nearest sport from the Sport Goal Reference table if the athlete's sport is unlisted; `training_focus`: `string` - Primary physical qualities to develop, e.g. 'explosive power + agility'; `movement_patterns`: `string` - Dominant movements in the sport, e.g. 'lateral cuts, sprinting, kicking'; `injury_areas`: `string \| Array<string>` - Body areas to monitor and avoid overloading, e.g. ['knees', 'ankles']; `energy_system`: `string` - Aerobic/anaerobic profile, e.g. '70% aerobic / 30% anaerobic'; `nutrition_strategy`: `string` - Sport-specific dietary guidance, e.g. 'carb-dominant; match-day carb loading'; `notes`: `string` - Additional sport-specific coaching notes |

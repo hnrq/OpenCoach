@@ -148,7 +148,7 @@ export const Circuit = z.object({
 
 export const DietSchema = z
 	.object({
-		athlete: z.string().optional().describe("Athlete name — copy from profile.json"),
+		athlete: z.string().optional().describe("Athlete's wger username (e.g. 'carol') — read from wger; no personal name is stored"),
 		date: z
 			.string()
 			.regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -178,7 +178,7 @@ export const DietSchema = z
 
 export const TrainingSchema = z
 	.object({
-		athlete: z.string().optional().describe("Athlete name — copy from profile.json"),
+		athlete: z.string().optional().describe("Athlete's wger username (e.g. 'carol') — read from wger; no personal name is stored"),
 		date: z
 			.string()
 			.regex(/^\d{4}-\d{2}-\d{2}$/)
@@ -217,7 +217,7 @@ export const TrainingSchema = z
 export const AppointmentSchema = z.object({
 	date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { message: "date must be YYYY-MM-DD" })
 		.describe("Appointment date in YYYY-MM-DD format"),
-	athlete: z.string().describe("Athlete name — copy from profile.json"),
+	athlete: z.string().describe("Athlete's wger username (e.g. 'carol') — read from wger; no personal name is stored"),
 	decisions: z.array(
 		z.object({
 			key: z.string().describe("Constraint or override key, e.g. 'no_jumping', 'legs_day', 'primer_skipped', 'cardio'"),

@@ -52,9 +52,10 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
    ```bash
    A=athletes/<slug>   # omit --athlete below when only one athlete exists
    # New athlete: no $A/profile.json yet. setup-profile is an interactive form the coach
-   # cannot drive, so collect the fields in conversation (name, gender, birth_date,
+   # cannot drive, so collect the fields in conversation (gender, birth_date,
    # height_cm, sport_goal, target_weight_kg, training_schedule) and write $A/profile.json
-   # directly in the shape coach-setup-profile.ts writes.
+   # directly in the shape coach-setup-profile.ts writes. profile.json is gitignored —
+   # it carries health data and no personal name (the athlete is their wger username).
    cat $A/profile.json
    pnpm opencoach --athlete <slug> setup-notes   # if $A/athlete-notes.md is missing
    # measurements live in wger — if analyze-progress below shows a Latest date before today, run:
@@ -69,7 +70,9 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
      is what the wger MCP reads, so `wger-account` keeps both in sync); every `wger-push*` acts
      as that token's owner — a wrong/absent token writes into the wrong athlete's account.
      New athlete: `pnpm opencoach --athlete <slug> wger-account <username> --name "First Last"`
-     (prints the password once and switches the token). Existing: pass `--no-token` to just verify.
+     (prints the password once and switches the token). The name stays in wger (`--name` sets
+     Django's first/last name) — the username is the only identity kept locally,
+     `wger-account` may use a different slug (e.g. `henrique` → `hnrq`). Existing: pass `--no-token` to just verify.
 
 2. **Athlete feedback** — ask once: *"Any current pain, soreness, or injury I should know
    about? Also, any changes to your food preferences or new foods?"* Update
@@ -136,7 +139,9 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
 - Never touch session files with `git add -A` — `commit-session` stages the allowed files only.
 - **wger is the store**: measurements, nutrition plans and routines live in wger
   (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only
-  `athletes/<slug>/{appointments, profile.json, athlete-notes.md, analytics/wroc.json}`.
+  `athletes/<slug>/{appointments, athlete-notes.md, analytics/wroc.json}`. `profile.json` stays
+  local (gitignored: it holds health data) and carries no personal name — the athlete is their
+  wger username.
 - **Delivery**: `wger-push --date <date> --apply` (training) and `wger-push-diet --date <date>
   --apply` read the draft from `athletes/<slug>/.drafts/`, abort before deleting live data if any
   exercise/food is unmapped or has an unknown `wger_id`, push, and delete the draft. Both are dry

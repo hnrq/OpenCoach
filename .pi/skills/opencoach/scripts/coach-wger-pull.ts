@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths, rel } from "./athlete.ts";
-import { api, fetchAll, localDate } from "./wger-client.ts";
+import { api, athleteUsername, fetchAll, localDate } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-pull.ts
@@ -79,7 +79,6 @@ async function main() {
     return i === -1 ? undefined : args[i + 1];
   };
   const athlete = athletePaths();
-  const profile = fs.existsSync(athlete.profile) ? JSON.parse(fs.readFileSync(athlete.profile, "utf8")) : {};
 
   // 1. Pick the routine
   const routines = await fetchAll("routine/");
@@ -232,7 +231,7 @@ async function main() {
   }
 
   const draft = {
-    athlete: profile.name ?? athlete.slug,
+    athlete: await athleteUsername(athlete.slug),
     date,
     methodology: "Michaels",
     ...(progressionRules.length ? { progression: { rules: progressionRules } } : {}),

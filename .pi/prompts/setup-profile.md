@@ -1,5 +1,5 @@
 ---
-description: Set up or update your coaching profile (name, gender, birth date, height, sport goal)
+description: Set up or update your coaching profile (gender, birth date, height, sport goal)
 argument-hint: "[slug]"
 ---
 

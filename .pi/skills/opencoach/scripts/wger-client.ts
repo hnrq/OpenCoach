@@ -63,6 +63,19 @@ export function token(): string {
   process.exit(1);
 }
 
+/**
+ * wger username of the athlete whose token we hold — no personal name is kept on disk.
+ * Falls back to `fallback` (usually the slug) when wger is unreachable.
+ */
+export async function athleteUsername(fallback = ""): Promise<string> {
+  try {
+    const profile = await api("GET", "userprofile/");
+    return String(profile?.username ?? "") || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 export const AUTH = () => ({
   Authorization: `Token ${token()}`,
   "Content-Type": "application/json",

@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { athletePaths } from './athlete.ts';
+import { athletePaths, athleteSlug } from './athlete.ts';
+import { athleteUsername } from './wger-client.ts';
 import type {
   DietSession,
   TrainingSession,
@@ -73,16 +74,10 @@ function trainingSkeleton(date: string): TrainingSession {
   };
 }
 
-function appointmentSkeleton(date: string): AppointmentArtifact {
-  let athlete = "";
-  try {
-    const profile = JSON.parse(fs.readFileSync(athletePaths().profile, 'utf8'));
-    athlete = profile.name ?? "";
-  } catch {}
-
+async function appointmentSkeleton(date: string): Promise<AppointmentArtifact> {
   return {
     date,
-    athlete,
+    athlete: await athleteUsername(athleteSlug()),
     decisions: [],
     preferences_delta: {
       food_swaps: [],
@@ -97,7 +92,7 @@ function appointmentSkeleton(date: string): AppointmentArtifact {
   };
 }
 
-function buildSkeleton(type: SessionType, date: string): DietSession | TrainingSession | AppointmentArtifact {
+async function buildSkeleton(type: SessionType, date: string): Promise<DietSession | TrainingSession | AppointmentArtifact> {
   switch (type) {
     case 'diet':        return dietSkeleton(date);
     case 'training':    return trainingSkeleton(date);
@@ -137,9 +132,8 @@ After creating a skeleton, fill in the values, then validate with:
 
 // ── Main ──────────────────────────────────────────────────────────────────────
 
-function main() {
+async function main() {
   const args = process.argv.slice(2);
-
   if (args.includes('--help') || args.includes('-h') || args.length === 0) {
     printHelp();
     process.exit(0);
@@ -179,7 +173,7 @@ function main() {
     fs.mkdirSync(dir, { recursive: true });
   }
 
-  const skeleton = buildSkeleton(type, date);
+  const skeleton = await buildSkeleton(type, date);
   fs.writeFileSync(outPath, JSON.stringify(skeleton, null, 2));
   console.log(`✓ Created skeleton: ${rel}`);
   console.log(`  Fill in the values, then run:`);

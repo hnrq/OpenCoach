@@ -1,7 +1,7 @@
 <!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-29 -->
 <!-- Load alongside profile.json — this file captures what profile.json cannot: observations, patterns, history -->
 
-# Athlete Notes — Carol Marinho
+# Athlete Notes — carol
 
 Free-text observations accumulated across appointments. Each entry should be a dated bullet.
 Agents: append after every appointment if anything non-obvious was noted. Do not remove old entries.

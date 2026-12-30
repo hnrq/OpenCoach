@@ -18,7 +18,6 @@ interface TrainingSchedule {
 }
 
 interface UserProfile {
-  name: string;
   gender: 'male' | 'female';
   birth_date: string;
   height_cm: number;
@@ -111,9 +110,6 @@ async function main() {
     // ── Demographics ─────────────────────────────
     console.log('\n  [ Demographics ]');
 
-    const name = await promptField(rl, 'Name', existing.name);
-    if (!name) { console.error('Error: name is required.'); process.exit(1); }
-
     const GENDERS = ['male', 'female'] as const;
     const currentGenderIdx = existing.gender ? GENDERS.indexOf(existing.gender) + 1 : undefined;
     console.log(`  Gender${currentGenderIdx ? ` [current: ${existing.gender}]` : ''}:`);
@@ -190,7 +186,6 @@ async function main() {
 
     // ── Build & save ──────────────────────────────
     const profile: UserProfile = {
-      name,
       gender: gender as 'male' | 'female',
       birth_date,
       height_cm,
@@ -211,7 +206,7 @@ async function main() {
 
     const age = deriveAge(birth_date);
     console.log(`\n✓ ${path.relative(process.cwd(), PROFILE_PATH)} saved.`);
-    console.log(`  ${name} · ${gender} · Age ${age} · ${height_cm} cm · ${sport_goal}`);
+    console.log(`  ${gender} · Age ${age} · ${height_cm} cm · ${sport_goal}`);
     console.log(`  Target: ${tw_min}–${tw_max} kg`);
     console.log(`  Gym days: ${gym_days.join(', ') || 'none'}`);
     if (sport_days.length > 0) {

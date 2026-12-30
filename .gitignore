@@ -32,3 +32,6 @@ Thumbs.db
 # transient plan drafts (validated, pushed to wger, then removed)
 athletes/*/.drafts/
 .drafts/
+
+# personal + health data: profile.json stays local, never committed
+athletes/*/profile.json

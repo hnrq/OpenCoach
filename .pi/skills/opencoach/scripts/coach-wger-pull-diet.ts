@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths, rel } from "./athlete.ts";
-import { fetchAll, loadIngredientMap, localDate } from "./wger-client.ts";
+import { athleteUsername, fetchAll, loadIngredientMap, localDate } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-pull-diet.ts
@@ -71,7 +71,6 @@ async function main() {
   };
 
   const athlete = athletePaths();
-  const profile = fs.existsSync(athlete.profile) ? JSON.parse(fs.readFileSync(athlete.profile, "utf8")) : {};
 
   // One call returns plans with meals and their items (each item carries ingredient + ingredient_obj).
   const plans = await fetchAll("nutritionplaninfo/");
@@ -149,7 +148,7 @@ async function main() {
 
   const outPath = val("--out") ?? path.join(athlete.drafts, `diet-${date}.json`);
   const draft = {
-    athlete: profile.name ?? athlete.slug,
+    athlete: await athleteUsername(athlete.slug),
     date,
     methodology: "Michaels",
     day_types,

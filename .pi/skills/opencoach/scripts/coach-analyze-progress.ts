@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { fetchAll } from './wger-client.ts';
+import { athleteUsername, fetchAll } from './wger-client.ts';
 import { athletePaths } from './athlete.ts';
 
 /**
@@ -139,7 +139,7 @@ async function main() {
     const targetWeight = profile.target_weight_kg || { min: 70, max: 75 };
     const targetWroc = selectTargetWroc(targetWeight, latestEntry.weight_kg);
     wroc = {
-      athlete: profile.name || 'Unknown Athlete',
+      athlete: await athleteUsername(athlete.slug),
       target_wroc_kg_week: targetWroc,
       target_weight_kg: targetWeight,
       entries: [],

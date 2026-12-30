@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { athletePaths } from './athlete.ts';
-import { localDate } from './wger-client.ts';
+import { localDate, athleteUsername } from './wger-client.ts';
 
 /**
  * OpenCoach: coach-setup-athlete-notes.ts
@@ -10,11 +10,10 @@ import { localDate } from './wger-client.ts';
 
 const ATHLETE = athletePaths(true);
 const NOTES_PATH = ATHLETE.notes;
-const PROFILE_PATH = ATHLETE.profile;
 
-function main() {
-  const profile = fs.existsSync(PROFILE_PATH) ? JSON.parse(fs.readFileSync(PROFILE_PATH, 'utf8')) : {};
-  const athleteName = profile.name || 'Unknown Athlete';
+async function main() {
+  // No personal name on disk — the athlete is identified by their wger username (slug as fallback).
+  const athleteName = await athleteUsername(ATHLETE.slug);
 
   if (fs.existsSync(NOTES_PATH)) {
     console.log(`Athlete notes already exist at ${NOTES_PATH}`);

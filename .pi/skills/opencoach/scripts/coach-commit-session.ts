@@ -26,7 +26,7 @@ run  git commit -m "..."  after reviewing the staged set.
 Allowed files:
   appointments/appointment-<date>.json  (if it exists)
   athletes/<slug>/analytics/wroc.json
-  profile.json
+  athletes/<slug>/athlete-notes.md
 
 Options:
   --date YYYY-MM-DD   Session date (required)
@@ -115,7 +115,6 @@ function main() {
   const athleteBase = rel(athletePaths().dir);
   const allowedSet: string[] = [
     `${athleteBase}/analytics/wroc.json`,
-    `${athleteBase}/profile.json`,
     `${athleteBase}/athlete-notes.md`,
   ];
 
