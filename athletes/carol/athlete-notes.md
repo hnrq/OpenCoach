@@ -1,4 +1,4 @@
-<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-28 -->
+<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-29 -->
 <!-- Load alongside profile.json — this file captures what profile.json cannot: observations, patterns, history -->
 
 # Athlete Notes — Carol Marinho
@@ -44,6 +44,7 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 
 - 2026-12-28: Knee pain and low back pain. Avoids Smith machine squat due to lumbar pain.
 - 2026-12-28: Trains 7 days — gym (sun/tue/wed/thu/sat) + swimming (mon/wed/fri). No rest day by choice; focus is gym, swimming is not treated as rest.
+- 2026-12-29: Added Shoulder External Rotation (Cable) 3×12-15 RPE 7 on Upper A (posture/shoulder health); wrist/elbow stay in one plane, elbow pinned to the side.
 
 ## Metabolic / Progress Notes
 

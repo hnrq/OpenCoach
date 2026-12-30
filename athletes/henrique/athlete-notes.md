@@ -71,6 +71,7 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 - **2026-12-27**: Lower-body dominant and strong (Smith squat 100 kg×3×10, leg press 200 kg×3×10, hip thrust 80 kg×3×10, RDL 70 kg total×3×10); arms lag aesthetically (38 cm flexed, limited direct bicep/tricep volume previously).
 - **2026-12-27**: New split: Mon Pull A (width), Tue Push, Thu Pull B (thickness), Fri Arms & Delts, Sat Legs. Back 2x/week, arms 2–3x/week direct, one stable Saturday leg routine (no A/B weekly alternation; variants were ~70% identical and athlete does not get bored with stable plans). Drop set/rest-pause allowed on last set of isolators only, max 1–2 per session; never on compounds.
 
+- **2026-12-29**: Added Shoulder External Rotation (Cable) 3×12-15 RPE 7 on Push (posture/shoulder health); wrist/elbow stay in one plane, elbow pinned to the side.
 - **2026-12-28**: Volume top-up after reviewing the routine — Legs 27→36 sets (quads 6→12: +1 Leg Press set and a new 5x12-15 Leg Extension; hamstrings 9→11: +1 leg curl; calves 6→9: +2 standing calf), Pull A 19→22 (+ Rear Delt Raises 3x12-15), Pull B 18→21 (+ Shrugs, Dumbbells 3x12-15). All within RP MEV–MAV; sessions now 21–27 sets except Legs at 36.
 
 ## Metabolic / Progress Notes
