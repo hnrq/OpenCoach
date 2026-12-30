@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths, rel } from "./athlete.ts";
-import { api, fetchAll } from "./wger-client.ts";
+import { api, fetchAll, localDate } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-pull.ts
@@ -41,7 +41,7 @@ function englishName(info: any): string {
 }
 
 /** Parse the wger-push slot comment: "name · W: 12×~50% / 10×~65% · reps 6–10 · RPE 8 · note". */
-function parseComment(comment: string) {
+export function parseComment(comment: string) {
   const parts = String(comment ?? "").split(" · ").map((s) => s.trim()).filter(Boolean);
   const out: { name?: string; warmup?: { reps: number; load: string }[]; reps?: string; rpe?: string; note?: string } = {};
   const rest: string[] = [];
@@ -65,6 +65,10 @@ function parseComment(comment: string) {
   if (rest.length) out.note = rest.join(" · ");
   return out;
 }
+
+/** Select the base (iteration 1) config row regardless of API order. */
+export const baseConfig = (cfg: any[] | undefined) =>
+  (cfg ?? []).find((r) => Number(r.iteration) === 1) ?? null;
 
 async function main() {
   const args = process.argv.slice(2);
@@ -91,7 +95,7 @@ async function main() {
     process.exit(1);
   }
 
-  const date = val("--date") ?? routine.start ?? new Date().toISOString().slice(0, 10);
+  const date = val("--date") ?? routine.start ?? localDate();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     console.error(`Error: --date must be YYYY-MM-DD (got "${date}").`);
     process.exit(1);
@@ -131,14 +135,13 @@ async function main() {
       for (const entry of slot.entries ?? []) {
         const info = await getInfo(entry.exercise);
         const comment = parseComment(entry.comment);
-        const first = (cfg: any[] | undefined) => (cfg && cfg.length ? cfg[0] : null);
-        const setsCfg = first(entry.set_nr_configs);
-        const repsCfg = first(entry.repetitions_configs);
-        const maxRepsCfg = first(entry.max_repetitions_configs);
-        const rirCfg = first(entry.rir_configs);
-        const maxRirCfg = first(entry.max_rir_configs);
-        const restCfg = first(entry.rest_configs);
-        const weightCfg = first(entry.weight_configs);
+        const setsCfg = baseConfig(entry.set_nr_configs);
+        const repsCfg = baseConfig(entry.repetitions_configs);
+        const maxRepsCfg = baseConfig(entry.max_repetitions_configs);
+        const rirCfg = baseConfig(entry.rir_configs);
+        const maxRirCfg = baseConfig(entry.max_rir_configs);
+        const restCfg = baseConfig(entry.rest_configs);
+        const weightCfg = baseConfig(entry.weight_configs);
 
         const repMin = repsCfg ? Number(repsCfg.value) : null;
         const repMax = maxRepsCfg ? Number(maxRepsCfg.value) : null;
@@ -247,7 +250,9 @@ async function main() {
   console.log(`\nValidate with:  pnpm opencoach save-session training --date ${date}`);
 }
 
-main().catch((err) => {
-  console.error(err?.message ?? err);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error(err?.message ?? err);
+    process.exit(1);
+  });
+}

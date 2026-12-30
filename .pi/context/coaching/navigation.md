@@ -44,7 +44,7 @@ coaching/                              # shared methodology — same for every a
 | **Structure a mesocycle** | `concepts/block-periodization.md` |
 | **Distribute macros around training** | `concepts/nutrient-timing.md` |
 | **New Check-in** | `guides/tracking-measures.md` |
-| **Exercise selection** | `lookup/wger-exercises.json` (name → wger id + equipment) |
+| **Exercise selection** | `opencoach find-exercises` (backed by `lookup/wger-exercises.json`) |
 | **Athlete history & observations** | `athletes/<slug>/athlete-notes.md` — dated free-text; append after each appointment |
 | **Where does code X live / what calls Y** | `graphify query "..."` over `graphify-out/graph.json` — never grep the whole repo |
 | **Build a meal plan** | `guides/diet-ingredient-constraints.md` — enforce before writing |

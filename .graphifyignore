@@ -1,0 +1,4 @@
+# Keep the code graph focused on scripts, schemas, and repo structure.
+athletes/
+pnpm-lock.yaml
+.pi/context/coaching/lookup/wger-ingredients.json

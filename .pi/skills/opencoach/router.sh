@@ -7,7 +7,11 @@
 ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
-    --athlete) export OPENCOACH_ATHLETE="$2"; shift 2 ;;
+    --athlete)
+      [ $# -ge 2 ] || { echo "Error: --athlete requires a slug" >&2; exit 1; }
+      export OPENCOACH_ATHLETE="$2"
+      shift 2
+      ;;
     --athlete=*) export OPENCOACH_ATHLETE="${1#*=}"; shift ;;
     *) ARGS+=("$1"); shift ;;
   esac
@@ -84,6 +88,10 @@ case $COMMAND in
     # Usage: opencoach wger-pull-exercises [--out <path>]
     bun run "$SCRIPTS_DIR/coach-wger-pull-exercises.ts" "$@"
     ;;
+  find-exercises)
+    # Usage: opencoach find-exercises [--query TEXT] [--equipment CSV] [--category TEXT] [--muscle TEXT] [--limit N]
+    bun run "$SCRIPTS_DIR/coach-find-exercises.ts" "$@"
+    ;;
   wger-patch)
     # Usage: opencoach wger-patch <add|rm|set> --day <name> --id <wger_id|name> [--apply]
     bun run "$SCRIPTS_DIR/coach-wger-patch.ts" "$@"
@@ -125,6 +133,7 @@ case $COMMAND in
     echo "  wger-pull-diet                              Pull wger nutrition plans into a diet draft"
     echo "  wger-pull-measures [--date] [--history]     Pull a wger check-in into a measures JSON"
     echo "  wger-pull-exercises                         Refresh the cached wger exercise index"
+    echo "  find-exercises [--query] [--equipment]      Search cached wger exercises without dumping all rows"
     echo "  wger-patch <add|rm|set> --day <name> --id ...  Edit a routine in place (dry run; --apply writes)"
     echo "  wger-diff [--date]                          Diff the local training draft against wger"
     echo "  diet-check [--date]                         Sum diet draft macros vs targets + Michaels floors"

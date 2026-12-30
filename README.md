@@ -68,8 +68,8 @@ OpenCoach adapts training and nutrition to your athletic goal. Supported profile
 | Agent | Role |
 |---|---|
 | **Head Coach** (`AGENTS.md`) | Runs the appointment, owns validation and commit |
-| **Dietitian** (`.pi/agents/dietitian.md`) | Generates diet plans in `/diet` |
-| **Programmer** (`.pi/agents/programmer.md`) | Designs training sessions in `/training` |
+| **Dietitian** (`.pi/agents/dietitian.md`) | Generates diet plan drafts in `athletes/<slug>/.drafts/` |
+| **Programmer** (`.pi/agents/programmer.md`) | Designs training plan drafts in `athletes/<slug>/.drafts/` |
 
 Analysis is not an agent — it is `pnpm opencoach analyze-progress`, run inline by the Head Coach.
 

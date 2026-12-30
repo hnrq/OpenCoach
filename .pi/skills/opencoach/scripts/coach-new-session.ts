@@ -37,7 +37,7 @@ function dietSkeleton(date: string): DietSession {
     date,
     methodology: "Michaels",
     day_types: {
-      gymOnly:   { days: ["monday", "wednesday", "friday"], total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
+      gymOnly:   { days: ["monday", "friday"],              total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
       legsDay:   { days: ["wednesday"],                     total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
       sportGym:  { days: ["tuesday", "thursday"],           total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
       restDay:   { days: ["sunday"],                        total_targets: { calories: 0, protein_g: 0, carbs_g: 0, fats_g: 0 }, meal_templates: [{ title: "Breakfast", timing: "", ingredients: [{ food: "", grams: 0 }] }] },
@@ -112,7 +112,7 @@ function printHelp() {
 Usage: opencoach new-session <type> --date YYYY-MM-DD [--force]
 
 Types:
-  diet         Nutritional plan draft (day_types: gymOnly/futsalGym/restDay)
+  diet         Nutritional plan draft (day_types: gymOnly/legsDay/sportGym/restDay)
   training     Training plan draft (sessions: [])
   appointment  Appointment artifact (decisions + preferences_delta)
 

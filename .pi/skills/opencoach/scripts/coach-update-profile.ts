@@ -97,7 +97,15 @@ function printDiff(diffs: DiffLine[]) {
 
 // ── Apply delta ───────────────────────────────────────────────────────────────
 
-function applyDelta(profile: any, delta: any): any {
+const SCHEDULE_FIELDS = new Set([
+  'sport_days',
+  'sport_timing',
+  'gym_days',
+  'gym_timing_on_sport_days',
+  'rest_days',
+]);
+
+export function applyDelta(profile: any, delta: any): any {
   const p = deepClone(profile);
 
   // food_swaps / food_additions / food_removals are NOT applied here.
@@ -121,6 +129,9 @@ function applyDelta(profile: any, delta: any): any {
   if (Array.isArray(delta.schedule_changes)) {
     p.training_schedule ??= {};
     for (const change of delta.schedule_changes) {
+      if (!SCHEDULE_FIELDS.has(change.field)) {
+        throw new Error(`Invalid training_schedule field "${change.field}". Allowed: ${[...SCHEDULE_FIELDS].join(', ')}`);
+      }
       p.training_schedule[change.field] = change.value;
     }
   }
@@ -202,8 +213,10 @@ function main() {
     return;
   }
 
-  fs.writeFileSync(profilePath, JSON.stringify(proposed, null, 2));
+  const tmpPath = `${profilePath}.tmp`;
+  fs.writeFileSync(tmpPath, JSON.stringify(proposed, null, 2));
+  fs.renameSync(tmpPath, profilePath);
   console.log('\n✓ profile.json updated.');
 }
 
-main();
+if (import.meta.main) main();

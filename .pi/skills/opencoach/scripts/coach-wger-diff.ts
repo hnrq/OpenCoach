@@ -41,7 +41,31 @@ function fmt(ex: any): string {
 }
 
 function diffKey(a: any, b: any): string {
-  return String(a ?? "") === String(b ?? "") ? "same" : `${a ?? "—"} → ${b ?? "—"}`;
+  const fmtVal = (v: any) => (v === undefined || v === null ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v));
+  return JSON.stringify(a ?? null) === JSON.stringify(b ?? null) ? "same" : `${fmtVal(a)} → ${fmtVal(b)}`;
+}
+
+/** Key exercises by (wger_id ?? name) plus occurrence index so duplicates on one day never collide. */
+export function keyExercises(list: any[]): Map<string, any> {
+  const counts = new Map<string, number>();
+  const out = new Map<string, any>();
+  for (const e of list) {
+    const base = String(e.wger_id ?? e.name);
+    const n = counts.get(base) ?? 0;
+    counts.set(base, n + 1);
+    out.set(`${base}#${n}`, e);
+  }
+  return out;
+}
+
+export function fieldChanges(re: any, le: any): string[] {
+  const changed: string[] = [];
+  for (const f of FIELDS) {
+    if (JSON.stringify(le[f] ?? null) !== JSON.stringify(re[f] ?? null)) {
+      changed.push(`${f}: ${diffKey(re[f], le[f])}`);
+    }
+  }
+  return changed;
 }
 
 function main() {
@@ -70,14 +94,16 @@ function main() {
   const pullScript = path.join(path.dirname(new URL(import.meta.url).pathname), "coach-wger-pull.ts");
   const pullArgs = ["run", pullScript, "--out", tmp];
   if (val("--routine")) pullArgs.push("--routine", val("--routine")!);
+  let remote: any;
   try {
     execFileSync("bun", pullArgs, { stdio: ["ignore", "ignore", "pipe"] });
+    remote = JSON.parse(fs.readFileSync(tmp, "utf8"));
   } catch (err: any) {
     const stderr = String(err?.stderr ?? err?.message ?? err).trim();
     throw new Error(stderr || "wger-pull failed");
+  } finally {
+    fs.rmSync(tmp, { force: true });
   }
-  const remote = JSON.parse(fs.readFileSync(tmp, "utf8"));
-  fs.unlinkSync(tmp);
 
   const localSessions: any[] = local.sessions ?? [];
   const remoteSessions: any[] = remote.sessions ?? [];
@@ -110,8 +136,8 @@ function main() {
     if (String(ls.scheduling_note ?? "") !== String(rs.scheduling_note ?? ""))
       lines.push(`    scheduling: ${diffKey(rs.scheduling_note, ls.scheduling_note)}`);
 
-    const lEx = new Map((ls.exercises ?? []).map((e: any) => [e.wger_id ?? e.name, e]));
-    const rEx = new Map((rs.exercises ?? []).map((e: any) => [e.wger_id ?? e.name, e]));
+    const lEx = keyExercises(ls.exercises ?? []);
+    const rEx = keyExercises(rs.exercises ?? []);
     for (const [id, re] of rEx) {
       if (!lEx.has(id)) {
         lines.push(`    - ${re.name} (${fmt(re)})`);
@@ -125,10 +151,7 @@ function main() {
         changes++;
         continue;
       }
-      const changed: string[] = [];
-      for (const f of FIELDS) {
-        if (String(le[f] ?? "") !== String(re[f] ?? "")) changed.push(`${f}: ${diffKey(re[f], le[f])}`);
-      }
+      const changed = fieldChanges(re, le);
       if (changed.length) {
         lines.push(`    ~ ${le.name}: ${changed.join(" · ")}`);
         changes++;
@@ -145,4 +168,4 @@ function main() {
   console.log("");
 }
 
-main();
+if (import.meta.main) main();

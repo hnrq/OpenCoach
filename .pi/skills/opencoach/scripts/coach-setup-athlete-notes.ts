@@ -1,6 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { athletePaths } from './athlete.ts';
+import { localDate } from './wger-client.ts';
 
 /**
  * OpenCoach: coach-setup-athlete-notes.ts
@@ -20,7 +21,7 @@ function main() {
     return;
   }
 
-  const boilerplate = `<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: ${new Date().toISOString().split('T')[0]} -->
+  const boilerplate = `<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: ${localDate()} -->
 <!-- Load alongside profile.json — this file captures what profile.json cannot: observations, patterns, history -->
 
 # Athlete Notes — ${athleteName}

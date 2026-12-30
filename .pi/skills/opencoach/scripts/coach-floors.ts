@@ -1,5 +1,6 @@
 import * as fs from "fs";
 import { athletePaths } from "./athlete.ts";
+import { michaelsFloors } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-floors.ts
@@ -42,9 +43,7 @@ function main() {
 
   const weight = last.weight_kg;
   const lbm = last.lbm_kg;
-  const protein = lbm * 2.2;
-  const fat = weight * 0.8;
-  const eaKcal = lbm * 30;
+  const { protein, fat, eaKcal } = michaelsFloors(weight, lbm);
 
   console.log(`\n${wroc.athlete ?? athlete.slug} — latest ${last.date}: ${weight} kg · ${last.body_fat_pct}% BF · LBM ${lbm} kg`);
   console.log(`  protein floor   ≥ ${protein.toFixed(1)} g   (2.2 g/kg LBM)`);

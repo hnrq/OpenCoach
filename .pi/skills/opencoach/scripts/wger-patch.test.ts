@@ -8,8 +8,10 @@ test("toRange parses single values and ranges", () => {
   expect(toRange("")).toEqual([null, null]);
 });
 
-test("rpeToRir converts RPE to RiR (10 - RPE)", () => {
+test("rpeToRir converts RPE to RiR (10 - RPE) and rejects RPE > 10", () => {
   expect(rpeToRir("7")).toEqual([3, null]);
   expect(rpeToRir("7-8")).toEqual([2, 3]);
   expect(rpeToRir("8-9")).toEqual([1, 2]);
+  expect(rpeToRir("12")).toEqual([null, null]);
+  expect(rpeToRir("9-11")).toEqual([null, null]);
 });

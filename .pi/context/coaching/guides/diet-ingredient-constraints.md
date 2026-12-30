@@ -25,9 +25,7 @@ A suggested ingredient never replaces a fixed meal, never lowers the Michaels fl
 
 - **Never introduce an ingredient not in the primary list without flagging it** to the Head Coach for approval — and only from wger's ingredient catalogue (see above).
 - **Fixed meals are non-negotiable.** The athlete-notes fixed meals section lists meals that appear on every day type unchanged.
-- **Protein sources** must come from the primary list first: eggs, chicken breast, whey isolate.
-- **Carb sources** must come from the primary list first: tapioca starch, banana, apple, granola.
-- **Fat sources** must come from the primary list first: eggs (yolk), cheese.
+- **Protein, carb, and fat sources** must come from the active athlete's primary list in `athletes/<slug>/athlete-notes.md` first — never assume another athlete's staples.
 
 ## Validation Checklist (run before writing diet file)
 

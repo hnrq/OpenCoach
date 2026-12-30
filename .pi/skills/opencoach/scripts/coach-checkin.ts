@@ -1,8 +1,8 @@
 import * as readline from 'readline';
 import {
   WGER_URL,
-  api,
   fetchAll,
+  localDate,
   upsertMeasurement,
   measureKinds,
   categoryFor,
@@ -39,7 +39,7 @@ interface MeasuresSession {
 }
 
 function today(): string {
-  return new Date().toISOString().split('T')[0];
+  return localDate();
 }
 
 function ask(rl: readline.Interface, question: string): Promise<string> {
@@ -146,15 +146,17 @@ async function main() {
     const sf_subscapular = await promptOptionalNumber(rl, 'Subscapular', 'mm', prev.skin_folds?.subscapular);
     const sf_midaxillary = await promptOptionalNumber(rl, 'Midaxillary', 'mm', prev.skin_folds?.midaxillary);
 
+    const folds = [sf_chest, sf_abdomen, sf_thigh, sf_tricep, sf_suprailiac, sf_subscapular, sf_midaxillary];
+    const enteredFolds = folds.filter((v) => v !== undefined).length;
     let skin_folds;
-    if (sf_chest !== undefined && sf_abdomen !== undefined && sf_thigh !== undefined &&
-        sf_tricep !== undefined && sf_suprailiac !== undefined && sf_subscapular !== undefined &&
-        sf_midaxillary !== undefined) {
+    if (enteredFolds === 7) {
       skin_folds = {
-        chest: sf_chest, abdomen: sf_abdomen, thigh: sf_thigh,
-        tricep: sf_tricep, suprailiac: sf_suprailiac, subscapular: sf_subscapular,
-        midaxillary: sf_midaxillary,
+        chest: sf_chest!, abdomen: sf_abdomen!, thigh: sf_thigh!,
+        tricep: sf_tricep!, suprailiac: sf_suprailiac!, subscapular: sf_subscapular!,
+        midaxillary: sf_midaxillary!,
       };
+    } else if (enteredFolds > 0) {
+      console.log(`  ⚠ Only ${enteredFolds}/7 skinfolds entered — skipping skinfolds (all 7 are required).`);
     }
 
     const session: MeasuresSession = {
@@ -181,11 +183,13 @@ async function main() {
     }
 
     if (prev.core_metrics?.weight !== undefined) {
-      const dW = (weight - prev.core_metrics.weight).toFixed(1);
-      const dBF = (body_fat_pct - prev.core_metrics.body_fat_pct).toFixed(1);
       const sign = (n: string) => parseFloat(n) > 0 ? `+${n}` : n;
+      const dW = (weight - prev.core_metrics.weight).toFixed(1);
+      const bfDelta = prev.core_metrics.body_fat_pct !== undefined
+        ? ` (${sign((body_fat_pct - prev.core_metrics.body_fat_pct).toFixed(1))}%)`
+        : '';
       console.log(`\n✓ ${kinds.length} measurements saved to wger (${today()}).`);
-      console.log(`  Weight: ${weight} kg (${sign(dW)} kg)  ·  BF: ${body_fat_pct}% (${sign(dBF)}%)\n`);
+      console.log(`  Weight: ${weight} kg (${sign(dW)} kg)  ·  BF: ${body_fat_pct}%${bfDelta}\n`);
     } else {
       console.log(`\n✓ ${kinds.length} measurements saved to wger (${today()}).\n`);
     }

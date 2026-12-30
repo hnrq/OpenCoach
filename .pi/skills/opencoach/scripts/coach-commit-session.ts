@@ -1,6 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { execSync } from 'child_process';
+import { execFileSync, execSync } from 'child_process';
 import { athletePaths, rel } from './athlete.ts';
 
 /**
@@ -49,14 +49,7 @@ interface GitStatus {
   untracked: string[];   // new, untracked
 }
 
-function getGitStatus(): GitStatus {
-  let raw: string;
-  try {
-    raw = execSync('git status --porcelain', { encoding: 'utf8', cwd: process.cwd() });
-  } catch (err: any) {
-    throw new Error(`git status failed: ${err.message}`);
-  }
-
+export function parsePorcelainStatus(raw: string): GitStatus {
   const staged: string[] = [];
   const unstaged: string[] = [];
   const untracked: string[] = [];
@@ -64,7 +57,9 @@ function getGitStatus(): GitStatus {
   for (const line of raw.split('\n')) {
     if (!line.trim()) continue;
     const xy = line.slice(0, 2);
-    const file = line.slice(3).trim().replace(/^"(.*)"$/, '$1'); // strip quotes git sometimes adds
+    let file = line.slice(3).trim();
+    if (file.includes(' -> ')) file = file.split(' -> ').pop()!.trim();
+    file = file.replace(/^"(.*)"$/, '$1'); // strip quotes git sometimes adds
 
     const isStaged   = xy[0] !== ' ' && xy[0] !== '?';
     const isUnstaged = xy[1] !== ' ' && xy[1] !== '?';
@@ -78,6 +73,16 @@ function getGitStatus(): GitStatus {
   }
 
   return { staged, unstaged, untracked };
+}
+
+function getGitStatus(): GitStatus {
+  let raw: string;
+  try {
+    raw = execSync('git status --porcelain', { encoding: 'utf8', cwd: process.cwd() });
+  } catch (err: any) {
+    throw new Error(`git status failed: ${err.message}`);
+  }
+  return parsePorcelainStatus(raw);
 }
 
 // ── Main ──────────────────────────────────────────────────────────────────────
@@ -189,7 +194,7 @@ function main() {
   // Stage allowed files
   if (toStage.length > 0) {
     try {
-      execSync(`git add -- ${toStage.map(f => JSON.stringify(f)).join(' ')}`, {
+      execFileSync('git', ['add', '--', ...toStage], {
         cwd: root,
         stdio: 'inherit',
       });
@@ -203,7 +208,7 @@ function main() {
   // Optionally stage unrelated files
   if (includeExtra && unrelated.length > 0) {
     try {
-      execSync(`git add -- ${unrelated.map(f => JSON.stringify(f)).join(' ')}`, {
+      execFileSync('git', ['add', '--', ...unrelated], {
         cwd: root,
         stdio: 'inherit',
       });
@@ -217,4 +222,4 @@ function main() {
   console.log('\nNext step:  git commit -m "session: ' + date + '"');
 }
 
-main();
+if (import.meta.main) main();

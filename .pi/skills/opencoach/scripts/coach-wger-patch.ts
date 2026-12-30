@@ -1,6 +1,5 @@
-import * as fs from "fs";
-import * as path from "path";
-import { api, fetchAll } from "./wger-client.ts";
+import { api, fetchAll, norm, rpeToRir, toRange } from "./wger-client.ts";
+export { rpeToRir, toRange };
 
 /**
  * OpenCoach: coach-wger-patch.ts
@@ -14,9 +13,6 @@ import { api, fetchAll } from "./wger-client.ts";
  *   --routine  wger routine id (default: the athlete's most recent routine)
  *   --apply    actually write (dry run by default)
  */
-
-const CACHE_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-exercises.json");
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 function help() {
   console.log(`
@@ -42,11 +38,6 @@ Options:
   --routine <id>      routine id (default: most recent routine)
   --apply             write (dry run by default)
   --help              Show this help
-
-Examples:
-  opencoach wger-patch add --day Push --id 1729 --sets 3 --reps 12-15 --rpe 7 --after "Lateral Raises" --apply
-  opencoach wger-patch set --day Push --id 1729 --sets 4 --apply
-  opencoach wger-patch rm --day Push --id 1729 --apply
 `);
 }
 
@@ -54,29 +45,12 @@ const val = (args: string[], flag: string) => {
   const i = args.indexOf(flag);
   return i === -1 ? undefined : args[i + 1];
 };
-const num = (v: string | undefined) => (v === undefined ? undefined : Number(v));
-
-export function toRange(value: string): [number | null, number | null] {
-  const nums = value.match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", "."))) ?? [];
-  if (nums.length === 0) return [null, null];
-  if (nums.length === 1) return [nums[0], null];
-  return [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])];
-}
-
-/** RPE -> RiR (10 - RPE); range gives [minRir, maxRir]. */
-export function rpeToRir(value: string): [number | null, number | null] {
-  const [lo, hi] = toRange(value);
-  if (lo === null) return [null, null];
-  if (hi === null) return [10 - lo, null];
-  return [10 - hi, 10 - lo];
-}
-
-/** Exercise id by name from the cached wger index (used for rm/set by name). */
-function idByName(name: string): number | undefined {
-  if (!fs.existsSync(CACHE_PATH)) return undefined;
-  const idx = JSON.parse(fs.readFileSync(CACHE_PATH, "utf8"));
-  return idx.byName?.[norm(name)]?.id;
-}
+const num = (v: string | undefined, flag: string) => {
+  if (v === undefined) return undefined;
+  const n = Number(v);
+  if (!Number.isFinite(n)) throw new Error(`${flag} must be a valid number (got "${v}").`);
+  return n;
+};
 
 type Routine = { id: number; name: string; days: any[] };
 
@@ -155,33 +129,32 @@ async function main() {
   console.log(`${apply ? "PATCH" : "DRY RUN"} routine #${routine.id} "${routine.name}" · day "${day.name}" · ${action}`);
 
   if (action === "add") {
-    const exerciseId = Number(idArg);
+    const exerciseId = idArg.trim() ? Number(idArg) : NaN;
     if (!Number.isFinite(exerciseId)) throw new Error("add needs a numeric --id (wger exercise id).");
     const exNames = await exerciseNames([exerciseId]);
-    const exName = exNames.get(exerciseId)!;
+    const exName = exNames.get(exerciseId);
+    if (!exName) throw new Error(`wger exercise #${exerciseId} not found.`);
+
+    const note = val(args, "--note");
+    const sets = num(val(args, "--sets"), "--sets");
+    const reps = val(args, "--reps");
+    const rpe = val(args, "--rpe");
+    const rest = num(val(args, "--rest"), "--rest");
+    const weight = num(val(args, "--weight"), "--weight");
+    if (rpe && rpeToRir(rpe)[0] === null) throw new Error(`--rpe must be ≤ 10 (got "${rpe}").`);
 
     const afterName = val(args, "--after");
     let insertOrder: number;
+    let later: any[] = [];
     if (afterName) {
       const anchor = entries.find((x: any) => norm(exerciseNameOf(x.entry, names)) === norm(afterName));
       if (!anchor) throw new Error(`--after "${afterName}" not found in day "${day.name}".`);
       insertOrder = anchor.slot.order + 1;
-      // shift later slots up to make room
-      const later = slots.filter((s: any) => s.order >= insertOrder).sort((a: any, b: any) => b.order - a.order);
-      for (const s of later) {
-        if (apply) await api("PATCH", `slot/${s.id}/`, { order: s.order + 1 });
-      }
+      later = slots.filter((s: any) => s.order >= insertOrder).sort((a: any, b: any) => b.order - a.order);
       if (later.length) console.log(`  shift ${later.length} slot(s) after order ${insertOrder}`);
     } else {
       insertOrder = slots.length ? Math.max(...slots.map((s: any) => s.order)) + 1 : 1;
     }
-
-    const note = val(args, "--note");
-    const sets = num(val(args, "--sets"));
-    const reps = val(args, "--reps");
-    const rpe = val(args, "--rpe");
-    const rest = num(val(args, "--rest"));
-    const weight = num(val(args, "--weight"));
 
     console.log(`  + ${exName} #${exerciseId} at slot order ${insertOrder}`);
     if (sets !== undefined) console.log(`    sets: ${sets}`);
@@ -193,6 +166,10 @@ async function main() {
     if (!apply) {
       console.log("\nNothing written. Re-run with --apply.");
       return;
+    }
+
+    for (const s of later) {
+      await api("PATCH", `slot/${s.id}/`, { order: s.order + 1 });
     }
 
     const slot = await api("POST", "slot/", { day: day.id, order: insertOrder, comment: String(note ?? "").slice(0, 200) });
@@ -221,7 +198,7 @@ async function main() {
   }
 
   // rm / set: find the entry by exercise id or name
-  const byId = Number(idArg);
+  const byId = idArg.trim() ? Number(idArg) : NaN;
   const targetEntry = Number.isFinite(byId)
     ? entries.find((x: any) => Number(x.entry.exercise) === byId)
     : entries.find((x: any) => norm(exerciseNameOf(x.entry, names)) === norm(idArg));
@@ -248,11 +225,12 @@ async function main() {
 
   // set
   const note = val(args, "--note");
-  const sets = num(val(args, "--sets"));
+  const sets = num(val(args, "--sets"), "--sets");
   const reps = val(args, "--reps");
   const rpe = val(args, "--rpe");
-  const rest = num(val(args, "--rest"));
-  const weight = num(val(args, "--weight"));
+  const rest = num(val(args, "--rest"), "--rest");
+  const weight = num(val(args, "--weight"), "--weight");
+  if (rpe && rpeToRir(rpe)[0] === null) throw new Error(`--rpe must be ≤ 10 (got "${rpe}").`);
   const changes: string[] = [];
   if (sets !== undefined) changes.push(`sets → ${sets}`);
   if (reps) changes.push(`reps → ${reps}`);

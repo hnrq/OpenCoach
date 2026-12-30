@@ -1,4 +1,5 @@
 import * as fs from "fs";
+import * as path from "path";
 import { athleteTokenPath } from "./athlete.ts";
 
 /**
@@ -8,6 +9,50 @@ import { athleteTokenPath } from "./athlete.ts";
  */
 
 export const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
+
+/** Today's YYYY-MM-DD in local time (avoids UTC rolling to tomorrow after 21:00 in UTC-3). */
+export const localDate = (d = new Date()): string => d.toLocaleDateString("en-CA");
+
+export const norm = (s: string): string =>
+  s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+
+/** "8-12" -> [8, 12]; "10" -> [10, null]; "" -> [null, null]. */
+export function toRange(value: unknown): [number | null, number | null] {
+  if (typeof value === "number") return Number.isFinite(value) ? [value, null] : [null, null];
+  if (typeof value !== "string") return [null, null];
+  const nums = value.match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", "."))) ?? [];
+  if (nums.length === 0) return [null, null];
+  if (nums.length === 1) return [nums[0], null];
+  return [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])];
+}
+
+/** RPE -> RiR (10 - RPE); rejects RPE > 10 so negative RiR never hits wger. */
+export function rpeToRir(value: unknown): [number | null, number | null] {
+  const [lo, hi] = toRange(value);
+  if (lo === null || lo > 10) return [null, null];
+  if (hi === null) return [10 - lo, null];
+  if (hi > 10) return [null, null];
+  return [10 - hi, 10 - lo];
+}
+
+export const INGREDIENT_MAP_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-ingredients.json");
+
+/** Normalized food name -> wger ingredient id. */
+export function loadIngredientMap(mapPath = INGREDIENT_MAP_PATH): Record<string, number> {
+  if (!fs.existsSync(mapPath)) return {};
+  const raw = JSON.parse(fs.readFileSync(mapPath, "utf8"));
+  const out: Record<string, number> = {};
+  for (const [food, entry] of Object.entries<any>(raw)) {
+    const id = typeof entry === "number" ? entry : entry?.id;
+    if (typeof id === "number") out[norm(food)] = id;
+  }
+  return out;
+}
+
+/** Michaels floors from bodyweight and LBM (kg). */
+export function michaelsFloors(weightKg: number, lbmKg: number) {
+  return { protein: lbmKg * 2.2, fat: weightKg * 0.8, eaKcal: lbmKg * 30 };
+}
 
 export function token(): string {
   if (process.env.WGER_TOKEN) return process.env.WGER_TOKEN.trim();

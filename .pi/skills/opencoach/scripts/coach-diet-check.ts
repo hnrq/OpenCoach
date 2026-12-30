@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths, rel } from "./athlete.ts";
-import { fetchAll } from "./wger-client.ts";
+import { fetchAll, loadIngredientMap, michaelsFloors, norm } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-diet-check.ts
@@ -13,8 +13,6 @@ import { fetchAll } from "./wger-client.ts";
  *   --date   draft date (default: newest diet-*.json in .drafts/)
  *   --draft  explicit draft path
  */
-
-const INGREDIENT_MAP_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-ingredients.json");
 
 function help() {
   console.log(`
@@ -33,17 +31,16 @@ Example:
 `);
 }
 
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-
-function ingredientIds(): Record<string, number> {
-  const out: Record<string, number> = {};
-  if (!fs.existsSync(INGREDIENT_MAP_PATH)) return out;
-  const raw = JSON.parse(fs.readFileSync(INGREDIENT_MAP_PATH, "utf8"));
-  for (const [food, entry] of Object.entries<any>(raw)) {
-    const id = typeof entry === "number" ? entry : entry?.id;
-    if (typeof id === "number") out[norm(food)] = id;
-  }
-  return out;
+export function targetDeviates(
+  tot: { kcal: number; p: number; c: number; f: number },
+  target: { calories?: number; protein_g?: number; carbs_g?: number; fats_g?: number },
+): boolean {
+  const cal = Number(target.calories ?? 0);
+  const dk = Math.round(tot.kcal - cal);
+  const dp = Math.round(tot.p - Number(target.protein_g ?? 0));
+  const dc = Math.round(tot.c - Number(target.carbs_g ?? 0));
+  const df = Math.round(tot.f - Number(target.fats_g ?? 0));
+  return Math.abs(dk) > Math.max(30, cal * 0.03) || Math.abs(dp) > 5 || Math.abs(dc) > 5 || Math.abs(df) > 3;
 }
 
 function resolveDraft(args: string[]): { file: string; date: string } {
@@ -83,7 +80,7 @@ async function main() {
   const dayTypes: Record<string, any> = plan.day_types ?? {};
   if (Object.keys(dayTypes).length === 0) throw new Error("Draft has no day_types.");
 
-  const lookup = ingredientIds();
+  const lookup = loadIngredientMap();
   const idFor = (ing: any): number | undefined =>
     typeof ing.wger_id === "number" ? ing.wger_id : lookup[norm(ing.food ?? "")];
 
@@ -120,10 +117,11 @@ async function main() {
     const wroc = JSON.parse(fs.readFileSync(athlete.analytics, "utf8"));
     const last = (wroc.entries ?? []).at(-1);
     if (last && typeof last.weight_kg === "number" && typeof last.lbm_kg === "number") {
+      const fl = michaelsFloors(last.weight_kg, last.lbm_kg);
       floors = {
-        p: last.lbm_kg * 2.2,
-        f: last.weight_kg * 0.8,
-        eaKcal: last.lbm_kg * 30,
+        p: fl.protein,
+        f: fl.fat,
+        eaKcal: fl.eaKcal,
         weight: last.weight_kg,
         lbm: last.lbm_kg,
         date: last.date,
@@ -188,8 +186,7 @@ async function main() {
         `   Δ ${dk >= 0 ? "+" : ""}${dk} kcal · ${dp >= 0 ? "+" : ""}${dp}P ${dc >= 0 ? "+" : ""}${dc}C ${df >= 0 ? "+" : ""}${df}F`,
     );
 
-    const off =
-      Math.abs(dk) > Math.max(30, t.calories * 0.03) || Math.abs(dp) > 5 || Math.abs(dc) > 5 || Math.abs(df) > 3;
+    const off = targetDeviates(tot, t);
     if (off) {
       console.log("  ⚠ totals deviate from total_targets");
       warned = true;
@@ -221,7 +218,9 @@ async function main() {
   }
 }
 
-main().catch((err) => {
-  console.error(err?.message ?? err);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error(err?.message ?? err);
+    process.exit(1);
+  });
+}

@@ -72,7 +72,7 @@ export const Exercise = z.object({
 		.describe("RPE target → rir-config (RiR = 10 - RPE). A range '7-8' is pushed as rir 2 + max-rir 3. Main lifts 7–8, accessories 7–8"),
 	rest_s: z.number().optional().describe("Rest between sets in seconds → rest-config (wger caps this at 1800)"),
 	weight_kg: z.number().optional().describe("Starting load in kg → weight-config (iteration 1)"),
-	note: z.string().optional().describe("Coaching cue → wger slot comment (200 chars max; longer text is clipped)"),
+	note: z.string().max(200).optional().describe("Coaching cue → wger slot comment (200 chars max)"),
 	// Derived from wger_id — informational, not needed for the push
 	bodyPart: z.string().optional().describe("wger category, e.g. 'CHEST', 'LEGS' (derived from wger_id)"),
 	equipment: z.string().optional().describe("Equipment from wger (derived from wger_id)"),

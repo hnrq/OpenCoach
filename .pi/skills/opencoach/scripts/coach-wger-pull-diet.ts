@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths, rel } from "./athlete.ts";
-import { api, fetchAll } from "./wger-client.ts";
+import { fetchAll, loadIngredientMap, localDate } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-pull-diet.ts
@@ -83,7 +83,7 @@ async function main() {
   const sorted = [...plans].sort((a: any, b: any) =>
     String(b.start ?? b.creation_date ?? "").localeCompare(String(a.start ?? a.creation_date ?? "")),
   );
-  const date = val("--date") ?? sorted[0].start ?? sorted[0].creation_date ?? new Date().toISOString().slice(0, 10);
+  const date = val("--date") ?? String(sorted[0].start ?? sorted[0].creation_date ?? localDate()).slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     console.error(`Error: --date must be YYYY-MM-DD (got "${date}").`);
     process.exit(1);
@@ -91,12 +91,8 @@ async function main() {
 
   // ingredient id -> food name (reverse of the approved lookup, else wger's own name)
   const idToFood = new Map<number, string>();
-  const ingPath = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-ingredients.json");
-  if (fs.existsSync(ingPath)) {
-    for (const [food, entry] of Object.entries<any>(JSON.parse(fs.readFileSync(ingPath, "utf8")))) {
-      const id = typeof entry === "number" ? entry : entry?.id;
-      if (typeof id === "number") idToFood.set(id, food);
-    }
+  for (const [food, id] of Object.entries(loadIngredientMap())) {
+    idToFood.set(id, food);
   }
   const ingredientName = async (id: number, obj?: any): Promise<string> => {
     if (idToFood.has(id)) return idToFood.get(id)!;

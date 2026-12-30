@@ -2,6 +2,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { SCHEMAS } from "../../../../packages/schemas/src/index.ts";
 import { athletePaths } from "./athlete.ts";
+import { localDate } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-save-session.ts
@@ -181,7 +182,7 @@ async function main() {
 
 	const explicitPath = !date && args.length >= 2 && !args[1].startsWith("--") ? args[1] : null;
 	const allowMissingExerciseIds = args.includes("--allow-missing-exercise-ids");
-	const today = new Date().toISOString().split("T")[0];
+	const today = localDate();
 
 	// ── all type ──────────────────────────────────────────────────────────────
 	if (type === "all") {

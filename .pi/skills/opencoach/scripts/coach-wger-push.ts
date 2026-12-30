@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths } from "./athlete.ts";
-import { token } from "./wger-client.ts";
+import { WGER_URL, api, fetchAll, localDate, norm, rpeToRir, toRange } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-push.ts
@@ -12,7 +12,7 @@ import { token } from "./wger-client.ts";
  *   --apply      actually create routine / days / slots / slot entries
  *   --refresh    ignore the cached wger exercise index and refetch it
  *
- * Env: WGER_URL (default http://192.168.15.8:8000), WGER_TOKEN
+ * Env: WGER_URL (default https://wger.hnrq.dev), WGER_TOKEN
  *      (fallback: ~/.config/opencoach/athletes/<slug>.token)
  *
  * Exercise names are matched case-insensitively against wger's exercise
@@ -20,7 +20,6 @@ import { token } from "./wger-client.ts";
  * multilingual and a guessed id would silently prescribe the wrong lift.
  */
 
-const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
 const CACHE_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-exercises.json");
 const TTL_DAYS = 30;
 
@@ -28,27 +27,12 @@ const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const refresh = args.includes("--refresh");
 const dateIdx = args.indexOf("--date");
-const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateIdx + 1];
+const date = dateIdx === -1 ? localDate() : args[dateIdx + 1];
 
 if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
   console.error("Error: --date requires YYYY-MM-DD");
   process.exit(1);
 }
-
-const AUTH = { Authorization: `Token ${token()}`, "Content-Type": "application/json" };
-
-async function api(method: string, endpoint: string, body?: unknown): Promise<any> {
-  const res = await fetch(`${WGER_URL}/api/v2/${endpoint}`, {
-    method,
-    headers: AUTH,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${method} ${endpoint} → ${res.status} ${text.slice(0, 300)}`);
-  return text ? JSON.parse(text) : null;
-}
-
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
 
 /** name(lowercase) → {id, equipment}, from wger's exercises (all translations). */
 type Index = { byName: Record<string, { id: number; equipment: string[] }> };
@@ -59,24 +43,17 @@ async function exerciseIndex(): Promise<Index> {
     if (age < TTL_DAYS * 86_400_000) return JSON.parse(fs.readFileSync(CACHE_PATH, "utf8"));
   }
   const byName: Index["byName"] = {};
-  let url: string | null = `${WGER_URL}/api/v2/exerciseinfo/?limit=200`;
-  while (url) {
-    const res = await fetch(url, { headers: AUTH });
-    if (!res.ok) throw new Error(`GET exerciseinfo → ${res.status}`);
-    const page: any = await res.json();
-    for (const row of page.results ?? []) {
-      if (typeof row.id !== "number") continue;
-      const equipment = (row.equipment ?? []).map((e: any) => norm(e.name ?? ""));
-      for (const translation of row.translations ?? []) {
-        if (typeof translation.name !== "string") continue;
-        byName[norm(translation.name)] ??= { id: row.id, equipment };
-      }
+  for (const row of await fetchAll("exerciseinfo/")) {
+    if (typeof row.id !== "number") continue;
+    const equipment = (row.equipment ?? []).map((e: any) => norm(e.name ?? ""));
+    for (const translation of row.translations ?? []) {
+      if (typeof translation.name !== "string") continue;
+      byName[norm(translation.name)] ??= { id: row.id, equipment };
     }
-    url = page.next;
   }
   const index: Index = { byName };
   fs.mkdirSync(path.dirname(CACHE_PATH), { recursive: true });
-  fs.writeFileSync(CACHE_PATH, JSON.stringify({ fetchedAt: new Date().toISOString(), ...index }, null, 1));
+  fs.writeFileSync(CACHE_PATH, JSON.stringify({ fetchedAt: new Date().toISOString(), ...index }) + "\n");
   return index;
 }
 
@@ -117,25 +94,6 @@ const toNumber = (value: unknown): number | null => {
   return match ? Number(match[0].replace(",", ".")) : null;
 };
 
-/** "8-12" -> [8, 12]; "10" -> [10, null]; null -> [null, null]. */
-const toRange = (value: unknown): [number | null, number | null] => {
-  if (typeof value === "number") return [value, null];
-  if (typeof value !== "string") return [null, null];
-  const nums = value.match(/\d+(?:[.,]\d+)?/g)?.map((n) => Number(n.replace(",", "."))) ?? [];
-  if (nums.length === 0) return [null, null];
-  if (nums.length === 1) return [nums[0], null];
-  return [Math.min(nums[0], nums[1]), Math.max(nums[0], nums[1])];
-};
-
-/** RPE -> RiR (10 - RPE). A range gives [minRir, maxRir] = [10 - maxRpe, 10 - minRpe]. */
-const rpeToRirRange = (value: unknown): [number | null, number | null] => {
-  const [lo, hi] = toRange(value);
-  if (lo === null) return [null, null];
-  if (hi === null) return [lo <= 10 ? 10 - lo : null, null];
-  if (lo > 10 || hi > 10) return [null, null];
-  return [10 - hi, 10 - lo];
-};
-
 async function main() {
   const file = path.join(athletePaths().drafts, `training-${date}.json`);
   if (!fs.existsSync(file)) {
@@ -160,11 +118,9 @@ async function main() {
     process.exit(1);
   }
 
-  // Only load the wger exercise index when some exercise has no wger_id to match from.
-  const needsIndex = sessions.some((s: any) =>
-    (s.exercises ?? []).some((e: any) => typeof e.wger_id !== "number"),
-  );
-  const index = needsIndex ? await exerciseIndex() : null;
+  // Validate every exercise (including explicit wger_id values) against the catalogue before touching wger.
+  const index = await exerciseIndex();
+  const knownIds = new Set(Object.values(index.byName).map((e) => e.id));
   const unmatched = new Set<string>();
   const resolutions = new Map<string, { id: number; how: string }>();
   let matched = 0;
@@ -173,10 +129,12 @@ async function main() {
     for (const exercise of session.exercises ?? []) {
       total++;
       const hit = resolve(exercise, index);
-      if (hit) {
+      if (hit && knownIds.has(hit.id)) {
         matched++;
         resolutions.set(exercise.name, hit);
-      } else unmatched.add(exercise.name);
+      } else {
+        unmatched.add(hit ? `${exercise.name} (unknown wger_id #${hit.id})` : exercise.name);
+      }
     }
   }
 
@@ -189,16 +147,15 @@ async function main() {
     console.log("\nNothing written. Re-run with --apply to create the routine in wger.");
     return;
   }
+  if (unmatched.size > 0) {
+    console.error("\nRefusing to delete/replace existing routine while exercises are unmatched or have unknown wger_id.");
+    process.exit(1);
+  }
 
   const routineName = `OpenCoach ${date}`;
-  // Re-push replaces the previous push for that date instead of duplicating it.
+  // Create the replacement first and delete previous copies only after all POSTs succeed.
   const existing = await api("GET", `routine/?name=${encodeURIComponent(routineName)}`);
-  for (const old of existing.results ?? []) {
-    if (old.name === routineName) {
-      await api("DELETE", `routine/${old.id}/`);
-      console.log(`  replaced previous routine #${old.id}`);
-    }
-  }
+  const oldIds = (existing.results ?? []).filter((r: any) => r.name === routineName).map((r: any) => r.id);
 
   // wger caps a routine at 120 days; 16 weeks covers the usual block between appointments.
   const endDate = (() => {
@@ -218,8 +175,8 @@ async function main() {
   });
   console.log(`  routine #${routine.id} created (${date} → ${endDate})`);
 
-  // exercise name → wger slot-entry id, for the progression rules below
-  const entryIds = new Map<string, number>();
+  // exercise name → wger slot-entry ids (list so duplicates across sessions all get rules)
+  const entryIds = new Map<string, number[]>();
   const ruleFieldEndpoint: Record<string, string> = {
     weight: "weight-config",
     repetitions: "repetitions-config",
@@ -269,7 +226,7 @@ async function main() {
       if (repsMax !== null)
         await api("POST", "max-repetitions-config/", { slot_entry: entry.id, iteration: 1, value: repsMax });
 
-      const [rirMin, rirMax] = rpeToRirRange(exercise.rpe);
+      const [rirMin, rirMax] = rpeToRir(exercise.rpe);
       if (rirMin !== null)
         await api("POST", "rir-config/", { slot_entry: entry.id, iteration: 1, value: rirMin });
       if (rirMax !== null)
@@ -279,7 +236,9 @@ async function main() {
         await api("POST", "rest-config/", { slot_entry: entry.id, iteration: 1, value: Math.min(exercise.rest_s, 1800) });
       if (typeof exercise.weight_kg === "number")
         await api("POST", "weight-config/", { slot_entry: entry.id, iteration: 1, value: exercise.weight_kg });
-      entryIds.set(exercise.name, entry.id);
+      const ids = entryIds.get(exercise.name) ?? [];
+      ids.push(entry.id);
+      entryIds.set(exercise.name, ids);
     }
     console.log(`  day "${day.name}" #${day.id} with ${created}/${entries.length} exercises`);
   }
@@ -291,10 +250,9 @@ async function main() {
     const endpoint = ruleFieldEndpoint[rule.field];
     if (!endpoint) continue;
     const targets = rule.exercise
-      ? [[rule.exercise, entryIds.get(rule.exercise)]]
-      : [...entryIds.entries()];
-    for (const [, entryId] of targets) {
-      if (!entryId) continue;
+      ? (entryIds.get(rule.exercise) ?? [])
+      : [...entryIds.values()].flat();
+    for (const entryId of targets) {
       await api("POST", `${endpoint}/`, {
         slot_entry: entryId,
         iteration: rule.iteration,
@@ -308,6 +266,11 @@ async function main() {
     }
   }
   if (rulesPushed > 0) console.log(`  ${rulesPushed} progression rule(s) applied`);
+
+  for (const oldId of oldIds) {
+    await api("DELETE", `routine/${oldId}/`);
+    console.log(`  replaced previous routine #${oldId}`);
+  }
 
   fs.unlinkSync(file);
   console.log(`\nRoutine #${routine.id} pushed (draft removed). Open ${WGER_URL}/en/routine/${routine.id}/view`);

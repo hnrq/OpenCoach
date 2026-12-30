@@ -82,7 +82,8 @@ print("ACCOUNT_JSON " + json.dumps({
 `;
 const b64 = Buffer.from(python, "utf8").toString("base64");
 
-const remote = `cd ${remoteDir} && echo ${b64} | base64 -d | docker compose exec -T web ./manage.py shell`;
+const quotedDir = `'${remoteDir.replace(/'/g, "'\\''")}'`;
+const remote = `cd ${quotedDir} && echo ${b64} | base64 -d | docker compose exec -T web ./manage.py shell`;
 const run = spawnSync("ssh", ["-i", sshKey, "-o", "BatchMode=yes", "-o", "ConnectTimeout=10", sshHost, remote], {
   encoding: "utf8",
   maxBuffer: 16 * 1024 * 1024,
@@ -103,8 +104,6 @@ const account = JSON.parse(line.slice("ACCOUNT_JSON ".length));
 
 console.log(account.created ? `✓ wger account created: ${account.username} (id ${account.id})` : `• wger account already exists: ${account.username} (id ${account.id})`);
 if (account.password) console.log(`  password: ${account.password}  (printed once — change it in wger → Settings)`);
-console.log(`  API token: ${account.token}`);
-
 if (switchToken) {
   const tokenPath = athleteTokenPath();
   fs.mkdirSync(path.dirname(tokenPath), { recursive: true });
@@ -113,4 +112,6 @@ if (switchToken) {
   // The wger MCP reads the legacy single-token file, so keep it in sync.
   const legacy = path.join(process.env.HOME ?? "", ".config", "opencoach", "wger.token");
   fs.writeFileSync(legacy, `${account.token}\n`, { mode: 0o600 });
+} else {
+  console.log(`  API token: ${account.token}`);
 }

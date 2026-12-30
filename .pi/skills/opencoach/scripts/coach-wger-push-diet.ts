@@ -1,7 +1,7 @@
 import * as fs from "fs";
 import * as path from "path";
 import { athletePaths } from "./athlete.ts";
-import { token } from "./wger-client.ts";
+import { WGER_URL, api, loadIngredientMap, localDate, norm } from "./wger-client.ts";
 
 /**
  * OpenCoach: coach-wger-push-diet.ts
@@ -17,48 +17,18 @@ import { token } from "./wger-client.ts";
  *   default: dry run — prints the plans, meals and any unmapped food
  *   --apply      replace the wger plans for this date (same description = replaced)
  *
- * Env: WGER_URL (default http://192.168.15.8:8000), WGER_TOKEN
+ * Env: WGER_URL (default https://wger.hnrq.dev), WGER_TOKEN
  *      (fallback: ~/.config/opencoach/athletes/<slug>.token)
  */
-
-const WGER_URL = (process.env.WGER_URL ?? "https://wger.hnrq.dev").replace(/\/+$/, "");
-const INGREDIENT_MAP_PATH = path.join(process.cwd(), ".pi", "context", "coaching", "lookup", "wger-ingredients.json");
 
 const args = process.argv.slice(2);
 const apply = args.includes("--apply");
 const dateIdx = args.indexOf("--date");
-const date = dateIdx === -1 ? new Date().toISOString().slice(0, 10) : args[dateIdx + 1];
+const date = dateIdx === -1 ? localDate() : args[dateIdx + 1];
 
 if (!date || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
   console.error("Error: --date requires YYYY-MM-DD");
   process.exit(1);
-}
-
-const AUTH = { Authorization: `Token ${token()}`, "Content-Type": "application/json" };
-
-async function api(method: string, endpoint: string, body?: unknown): Promise<any> {
-  const res = await fetch(`${WGER_URL}/api/v2/${endpoint}`, {
-    method,
-    headers: AUTH,
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const text = await res.text();
-  if (!res.ok) throw new Error(`${method} ${endpoint} → ${res.status} ${text.slice(0, 300)}`);
-  return text ? JSON.parse(text) : null;
-}
-
-const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-
-/** food name → wger ingredient id, from the approved lookup file. */
-function loadIngredientMap(): Record<string, number> {
-  if (!fs.existsSync(INGREDIENT_MAP_PATH)) return {};
-  const raw = JSON.parse(fs.readFileSync(INGREDIENT_MAP_PATH, "utf8"));
-  const map: Record<string, number> = {};
-  for (const [food, entry] of Object.entries<any>(raw)) {
-    const id = typeof entry === "number" ? entry : entry?.id;
-    if (typeof id === "number") map[norm(food)] = id;
-  }
-  return map;
 }
 
 /** wger caps meal names at 25 chars and plan descriptions at 80. */
@@ -113,16 +83,15 @@ async function main() {
     console.log("\nNothing written. Re-run with --apply to create the plans in wger.");
     return;
   }
+  if (unmatched.size > 0) {
+    console.error("\nRefusing to replace existing nutrition plans while foods are unmapped. Add them to wger-ingredients.json or set wger_id.");
+    process.exit(1);
+  }
 
-  // Re-push replaces the plans for this date (matched by description).
+  // Create replacement plans first and delete previous copies only after all POSTs succeed.
   const existing = await api("GET", "nutritionplan/?limit=200");
   const descriptions = new Set(keys.map((k) => planDescription(k, dayTypes[k])));
-  for (const row of existing.results ?? []) {
-    if (descriptions.has(row.description)) {
-      await api("DELETE", `nutritionplan/${row.id}/`);
-      console.log(`  replaced previous plan "${row.description}"`);
-    }
-  }
+  const oldPlans = (existing.results ?? []).filter((r: any) => descriptions.has(r.description));
 
   for (const [keyIndex, key] of keys.entries()) {
     const dt = dayTypes[key];
@@ -158,6 +127,11 @@ async function main() {
       }
     }
     console.log(`  plan "${created.description}" #${created.id} with ${mealCount} meals`);
+  }
+
+  for (const row of oldPlans) {
+    await api("DELETE", `nutritionplan/${row.id}/`);
+    console.log(`  replaced previous plan "${row.description}"`);
   }
 
   fs.unlinkSync(file);

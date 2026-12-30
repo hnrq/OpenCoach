@@ -77,19 +77,6 @@ async function promptField(
   return answer !== '' ? answer : (defaultVal !== undefined ? String(defaultVal) : '');
 }
 
-/** Prompt for a comma-separated list. Returns array of trimmed non-empty strings. */
-async function promptList(
-  rl: readline.Interface,
-  label: string,
-  example: string,
-  existing?: string[]
-): Promise<string[]> {
-  const hint = existing?.length ? ` [${existing.join(', ')}]` : ` (e.g. ${example})`;
-  const answer = await ask(rl, `  ${label}${hint}: `);
-  if (answer === '' && existing?.length) return existing;
-  return answer.split(',').map(s => s.trim()).filter(Boolean);
-}
-
 /** Prompt for day selection from DAYS. Returns selected day names. Allows empty selection. */
 async function promptDays(
   rl: readline.Interface,

@@ -9,9 +9,9 @@
     "node": ">=18.0.0"
   },
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks 2>/dev/null || true",
     "opencoach": "./.pi/skills/opencoach/router.sh",
-    "test": "cd .pi/skills/opencoach/scripts && bun test",
-    "prune": "rm -rf athletes"
+    "test": "cd .pi/skills/opencoach/scripts && bun test"
   },
   "dependencies": {
     "pdf2json": "^4.0.2"

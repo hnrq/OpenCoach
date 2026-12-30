@@ -31,10 +31,15 @@ every athlete's data, drafts, appointments and wger token are not.
 pnpm opencoach --help
 pnpm opencoach checkin                                 # measurements → wger
 pnpm opencoach analyze-progress                        # WROC + BF deltas from wger measurements
+pnpm opencoach floors                                  # Michaels protein/fat/EA floors from latest measurement
+pnpm opencoach find-exercises --query <q>              # narrow search over cached wger exercise index
 pnpm opencoach new-session <type> --date $(date +%F)   # diet|training|appointment (drafts in .drafts/)
+pnpm opencoach diet-check --date $(date +%F)           # verify diet macros + Michaels floors vs wger
+pnpm opencoach wger-diff --date $(date +%F)            # diff training draft vs live wger routine
 pnpm opencoach save-session all --date $(date +%F)     # validation gate on drafts + appointment
 pnpm opencoach wger-push --date $(date +%F) --apply    # training draft → wger routine
 pnpm opencoach wger-push-diet --date $(date +%F) --apply  # diet draft → wger nutrition plans
+pnpm opencoach wger-patch <add|rm|set> ... --apply     # edit existing wger routine in place
 pnpm opencoach commit-session --date $(date +%F)
 ```
 
@@ -58,7 +63,7 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
    Then read `$A/profile.json` and derive:
    - `age` from `birth_date`
    - `sport_context` — the matching row of `.pi/context/coaching/lookup/sport-goals.md`
-   - `michaels_floors`: `protein_floor_g = lbm_kg * 2.2`, `fat_floor_g = weight_kg * 0.8`
+   - `michaels_floors`: run `pnpm opencoach --athlete <slug> floors` (`protein ≥ 2.2 g/kg LBM`, `fat ≥ 0.8 g/kg`, `EA ≥ 30 kcal/kg FFM`)
    - **wger account** — the athlete needs a wger account and its API token in
      `~/.config/opencoach/athletes/<slug>.token` (the legacy `~/.config/opencoach/wger.token`
      is what the wger MCP reads, so `wger-account` keeps both in sync); every `wger-push*` acts
@@ -84,8 +89,6 @@ After editing `packages/schemas/src/`, regenerate the field docs the agents read
    $O save-session all --date $(date +%F)
    $O wger-push --date $(date +%F) --apply        # training draft → wger (draft removed)
    $O wger-push-diet --date $(date +%F) --apply   # diet draft → wger (draft removed)
-   $O new-session appointment --date $(date +%F)
-   $O save-session appointment --date $(date +%F)
    $O commit-session --date $(date +%F)
    git commit -m "session: $(date +%F) - <slug>"
    $O update-profile-from-appointment --date $(date +%F) --apply
@@ -135,13 +138,13 @@ They write the plan JSON themselves. You own validation, the artifact, and the c
   (`https://wger.hnrq.dev`), not in JSON files. The repo keeps only
   `athletes/<slug>/{appointments, profile.json, athlete-notes.md, analytics/wroc.json}`.
 - **Delivery**: `wger-push --date <date> --apply` (training) and `wger-push-diet --date <date>
-  --apply` read the draft from `athletes/<slug>/.drafts/`, push it and delete the draft. Both are dry runs by
-  default. Unrecognised exercise/food names are reported, never guessed — approve them in
-  `wger-ingredients.json`.
-- **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance. Token comes from
-  `~/.config/opencoach/wger.token` (the athlete's account — wger's API is strictly scoped to the
-  token owner); `MCP_TOOLS` narrows its 88 tools to the coach set. The `coach` account is a
-  superuser on the wger host for Django-admin work only.
+  --apply` read the draft from `athletes/<slug>/.drafts/`, abort before deleting live data if any
+  exercise/food is unmapped or has an unknown `wger_id`, push, and delete the draft. Both are dry
+  runs by default. Use `wger-diff` before replacing a routine and `wger-patch` for small in-place edits.
+- **wger MCP** (`wger`, stdio via `uvx wger-mcp`) reads the same instance. Token comes from the
+  single global `~/.config/opencoach/wger.token` — when >1 athlete exists, subagents must read
+  previous plans via `pnpm opencoach --athlete <slug> wger-pull*` so tokens never cross. The `coach`
+  account is a superuser on the wger host for Django-admin work only.
 
 ## Tooling: context-mode and graphify
 

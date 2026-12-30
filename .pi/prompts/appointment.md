@@ -55,6 +55,7 @@ Show profile, today's measurements and current WROC in a short summary. PDF give
 
 ```bash
 pnpm opencoach --athlete <slug> analyze-progress
+pnpm opencoach --athlete <slug> floors
 ```
 
 Present WROC (kg/week), BF% delta and phase in plain language, plus the recommendation.
@@ -67,19 +68,25 @@ Delegate both at once; they are independent:
 
 ```
 subagent({ tasks: [
-  { agent: "dietitian",  task: "<WROC/BF deltas, sport_context, food preferences, gender, age, plan_rationale, athlete dir path>" },
-  { agent: "programmer", task: "<sport_context training_focus/movement_patterns/injury_areas, training_schedule, gender, age, block_phase, athlete dir path>" }
+  { agent: "dietitian",  task: "<slug, WROC/BF deltas, floors output, sport_context, age, gender, plan_rationale, flagged error docs if any>" },
+  { agent: "programmer", task: "<slug, sport_context training_focus/movement_patterns/injury_areas, training_schedule, age, gender, block_phase, flagged error docs if any>" }
 ] })
 ```
 
 - `dietitian` → draft `$A/.drafts/diet-YYYY-MM-DD.json`. Ingredient list in
-  `.pi/context/coaching/guides/diet-ingredient-constraints.md` is a hard constraint.
-  Output: day-type carb cycle with per-day meal breakdown.
+  `athlete-notes.md` (rules in `.pi/context/coaching/guides/diet-ingredient-constraints.md`) is a hard constraint.
+  Output: day-type carb cycle with per-day meal breakdown, verified by `diet-check`.
 - `programmer` → draft `$A/.drafts/training-YYYY-MM-DD.json`. Output: every session, every
-  exercise, warmup + working sets, RPE, coaching note. Full detail is mandatory.
+  exercise (`wger_id` via `find-exercises`), warmup + working sets, RPE, coaching note (≤200 chars).
+
+Before presenting plans, verify mechanically:
+```bash
+pnpm opencoach --athlete <slug> diet-check --date $(date +%F)
+pnpm opencoach --athlete <slug> wger-diff --date $(date +%F)
+```
 
 **[APPROVAL GATE — combined]** Present both plans together. If one needs changes, re-run
-only that subagent.
+only that subagent. (For small tweaks to an existing live routine, prefer `wger-patch` over a full push.)
 
 ## Stage 4 — Commit
 
@@ -90,8 +97,6 @@ Write `$A/appointments/appointment-YYYY-MM-DD.json` from this conversation (fiel
 pnpm opencoach --athlete <slug> save-session all --date $(date +%F)
 pnpm opencoach --athlete <slug> wger-push --date $(date +%F) --apply
 pnpm opencoach --athlete <slug> wger-push-diet --date $(date +%F) --apply
-pnpm opencoach --athlete <slug> new-session appointment --date $(date +%F)
-pnpm opencoach --athlete <slug> save-session appointment --date $(date +%F)
 pnpm opencoach --athlete <slug> commit-session --date $(date +%F)
 git commit -m "session: $(date +%F) - <slug>"
 pnpm opencoach --athlete <slug> update-profile-from-appointment --date $(date +%F) --apply

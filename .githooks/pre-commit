@@ -1,0 +1,10 @@
+#!/bin/sh
+set -e
+
+if ! command -v graphify >/dev/null 2>&1; then
+  echo "pre-commit: graphify is not installed — install graphify or commit with --no-verify." >&2
+  exit 1
+fi
+
+echo "pre-commit: rebuilding graphify-out/..."
+graphify update . --force

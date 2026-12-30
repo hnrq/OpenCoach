@@ -38,12 +38,9 @@ interface WROCFile {
   adjustment_rules: Record<string, string>;
 }
 
-const ATHLETE = athletePaths();
-const WROC_PATH = ATHLETE.analytics;
-
-function loadWROC(): WROCFile | null {
-  if (!fs.existsSync(WROC_PATH)) return null;
-  try { return JSON.parse(fs.readFileSync(WROC_PATH, 'utf8')); }
+function loadWROC(wrocPath: string): WROCFile | null {
+  if (!fs.existsSync(wrocPath)) return null;
+  try { return JSON.parse(fs.readFileSync(wrocPath, 'utf8')); }
   catch { return null; }
 }
 
@@ -57,18 +54,28 @@ function addDays(date: string, n: number): string {
   return d.toISOString().split('T')[0];
 }
 
-function persistWROC(wroc: WROCFile) {
-  const analyticsDir = path.dirname(WROC_PATH);
+function persistWROC(wrocPath: string, wroc: WROCFile) {
+  const analyticsDir = path.dirname(wrocPath);
   if (!fs.existsSync(analyticsDir)) fs.mkdirSync(analyticsDir, { recursive: true });
-  fs.writeFileSync(WROC_PATH, JSON.stringify(wroc, null, 2));
+  fs.writeFileSync(wrocPath, JSON.stringify(wroc, null, 2));
 }
 
-function inferPhase(wroc: number, days: number): string {
+export function inferPhase(wroc: number, days: number): string {
   if (days < 14) return 'window too short';
   if (wroc > 0.1) return 'bulk';
   if (wroc < -0.7) return 'aggressive cut';
   if (wroc < -0.3) return 'cut';
   return 'maintenance / stall';
+}
+
+export function selectTargetWroc(targetWeight: { min?: number; max?: number }, currentWeightKg: number) {
+  if (typeof targetWeight.min === 'number' && targetWeight.min > currentWeightKg + 0.5) {
+    return { min: 0.1, max: 0.4 };
+  }
+  if (typeof targetWeight.max === 'number' && targetWeight.max < currentWeightKg - 0.5) {
+    return { min: -0.7, max: -0.3 };
+  }
+  return { min: -0.2, max: 0.2 };
 }
 
 /** Build the weight/body-fat series from wger's measurement history. */
@@ -86,8 +93,14 @@ async function loadEntries(): Promise<WROCEntry[]> {
       .map((c: any) => c.id),
   );
 
+  // Sort chronologically so multiple readings on the same day pick the newest entry.
+  const sorted = [...measurements].sort(
+    (a: any, b: any) =>
+      String(a.date ?? '').localeCompare(String(b.date ?? '')) ||
+      String(a.id ?? '').localeCompare(String(b.id ?? '')),
+  );
   const byDate = new Map<string, { weight?: number; bf?: number }>();
-  for (const m of measurements) {
+  for (const m of sorted) {
     if (!weightIds.has(m.category) && !fatIds.has(m.category)) continue;
     const date = String(m.date).slice(0, 10);
     const row = byDate.get(date) ?? {};
@@ -109,28 +122,32 @@ async function loadEntries(): Promise<WROCEntry[]> {
 }
 
 async function main() {
+  const athlete = athletePaths();
+  const wrocPath = athlete.analytics;
   const entries = await loadEntries();
   if (entries.length === 0) {
     console.log('No measurements found in wger. Run `pnpm opencoach checkin` first.');
     return;
   }
 
-  let wroc = loadWROC();
+  let wroc = loadWROC(wrocPath);
   const latestEntry = entries[entries.length - 1];
 
   if (!wroc) {
-    const profilePath = ATHLETE.profile;
+    const profilePath = athlete.profile;
     const profile = fs.existsSync(profilePath) ? JSON.parse(fs.readFileSync(profilePath, 'utf8')) : {};
+    const targetWeight = profile.target_weight_kg || { min: 70, max: 75 };
+    const targetWroc = selectTargetWroc(targetWeight, latestEntry.weight_kg);
     wroc = {
       athlete: profile.name || 'Unknown Athlete',
-      target_wroc_kg_week: { min: -0.7, max: -0.3 },
-      target_weight_kg: profile.target_weight_kg || { min: 70, max: 75 },
+      target_wroc_kg_week: targetWroc,
+      target_weight_kg: targetWeight,
       entries: [],
       wroc_windows: [],
       next_review_date: addDays(latestEntry.date, 14),
       adjustment_rules: {
-        stall: 'WROC > -0.3 kg/week at 14-day review → reduce training day carbs by 20g',
-        overshoot: 'WROC < -0.7 kg/week at 14-day review → increase training day carbs by 20g',
+        stall: `WROC outside ${targetWroc.min} to ${targetWroc.max} kg/week at 14-day review → adjust training-day carbs by 20g`,
+        overshoot: `WROC outside ${targetWroc.min} to ${targetWroc.max} kg/week at 14-day review → adjust training-day carbs by 20g`,
         lbm_loss_alert: 'If LBM drops > 0.5 kg between sessions → increase protein and review caloric deficit immediately',
       },
     };
@@ -158,7 +175,7 @@ async function main() {
   // ── Baseline (one measurement) ────────────────────────────────────────────
   if (entries.length === 1) {
     wroc.next_review_date = addDays(latestEntry.date, 14);
-    persistWROC(wroc);
+    persistWROC(wrocPath, wroc);
     console.log('\n--- Progress Analysis ---');
     console.log(`Latest:    ${latestEntry.date} — ${latestEntry.weight_kg}kg / ${latestEntry.body_fat_pct}% BF / LBM ${latestEntry.lbm_kg}kg`);
     console.log(`Status:    BASELINE — need ≥2 measurements for WROC/BF deltas`);
@@ -174,7 +191,7 @@ async function main() {
   const validWindow = daysSinceLast >= 14;
 
   wroc.next_review_date = validWindow ? addDays(latest.date, 14) : addDays(prev.date, 14);
-  persistWROC(wroc);
+  persistWROC(wrocPath, wroc);
 
   console.log('\n--- Progress Analysis ---');
   console.log(`Latest:    ${latest.date} — ${latest.weight_kg}kg / ${latest.body_fat_pct}% BF / LBM ${latest.lbm_kg}kg`);
@@ -191,12 +208,14 @@ async function main() {
     const w = latestWindow.wroc_kg_week;
     const min = wroc.target_wroc_kg_week.min;
     const max = wroc.target_wroc_kg_week.max;
-    if (w > -0.3) {
-      console.log('\nStatus:    STALL — reduce training-day carbs by 20g');
-    } else if (w >= min && w <= max) {
+    if (w > max) {
+      const msg = max <= 0 ? 'STALL — reduce training-day carbs by 20g' : 'GAINING TOO FAST — reduce training-day carbs by 20g';
+      console.log(`\nStatus:    ${msg}`);
+    } else if (w >= min) {
       console.log('\nStatus:    ON TRACK — no adjustment needed');
-    } else if (w < min) {
-      console.log('\nStatus:    LOSING TOO FAST — increase training-day carbs by 20g');
+    } else {
+      const msg = min < 0 ? 'LOSING TOO FAST — increase training-day carbs by 20g' : 'STALL — increase training-day carbs by 20g';
+      console.log(`\nStatus:    ${msg}`);
     }
     console.log(`Next review: ${wroc.next_review_date}`);
   }
@@ -209,7 +228,9 @@ async function main() {
   console.log('');
 }
 
-main().catch((err) => {
-  console.error('Fatal:', err.message);
-  process.exit(1);
-});
+if (import.meta.main) {
+  main().catch((err) => {
+    console.error('Fatal:', err.message);
+    process.exit(1);
+  });
+}

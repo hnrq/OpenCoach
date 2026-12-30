@@ -33,6 +33,7 @@ Coordinate the OpenCoach lifecycle:
 - `wger-pull-diet [--date] [--out]`: Pull wger nutrition plans back into `athletes/<slug>/.drafts/diet-<date>.json` (inverse of `wger-push-diet`).
 - `wger-pull-measures [--date] [--history] [--out]`: Pull a wger check-in back into `athletes/<slug>/.drafts/measures-<date>.json` (core metrics, tape sites, skinfolds).
 - `wger-pull-exercises [--out]`: Refresh the cached wger exercise index (`.pi/context/coaching/lookup/wger-exercises.json`).
+- `find-exercises [--query TEXT] [--equipment CSV] [--category TEXT] [--muscle TEXT] [--limit N]`: Search the cached wger exercise index without dumping all 3,400+ rows.
 - `wger-patch <add|rm|set> --day <name> --id <id|name> [--sets N] [--reps A-B] [--rpe A-B] [--rest S] [--weight KG] [--note TEXT] [--after <name>] [--routine <id>] [--apply]`: Edit an existing wger routine **in place** (no delete/recreate — routine/day/slot ids survive). `add` inserts a slot, `rm` removes it, `set` updates sets/reps/rpe/rest/weight/note. Dry run by default; `--apply` writes.
 - `wger-diff [--date] [--routine <id>]`: Pull the wger routine to a temp draft and print what `wger-push` would change vs the local training draft (added/removed exercises, changed sets/reps/rpe/note).
 - `diet-check [--date] [--draft <path>]`: Sum a diet draft's ingredients with wger macros, compare against `total_targets`, and check the Michaels floors (protein ≥ 2.2 g/kg LBM, fat ≥ 0.8 g/kg, EA ≥ 30 kcal/kg FFM from the latest measurement). Non-zero exit on floor violation or missing macros.
@@ -88,6 +89,7 @@ pnpm opencoach update-profile-from-appointment --date $(date +%Y-%m-%d) --apply
     ├── coach-wger-pull-diet.ts               # Pull wger nutrition plans into a diet draft
     ├── coach-wger-pull-measures.ts           # Pull wger measurements into a measures JSON
     ├── coach-wger-pull-exercises.ts          # Refresh the cached wger exercise index
+    ├── coach-find-exercises.ts               # Filtered search over cached wger exercises
     ├── coach-wger-patch.ts                   # Edit an existing wger routine in place
     ├── coach-wger-diff.ts                    # Diff local training draft vs wger routine
     ├── coach-diet-check.ts                   # Macro totals vs targets + Michaels floors

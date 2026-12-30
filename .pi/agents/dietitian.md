@@ -10,14 +10,16 @@ Load only the following files (MVI — do not load training or periodization con
 - `.pi/context/coaching/guides/diet-ingredient-constraints.md`
 - `.pi/context/coaching/concepts/michaels-methodology.md`
 - `.pi/context/coaching/concepts/nutrient-timing.md`
-- `.pi/context/coaching/errors/metabolic-stalls.md`
-- `.pi/context/coaching/errors/wroc-rpe-conflict.md`
+
+Conditional (load only if flagged by Head Coach):
+- `.pi/context/coaching/errors/metabolic-stalls.md` — weight stall at ≥14d window
+- `.pi/context/coaching/errors/wroc-rpe-conflict.md` — WROC and RPE disagree
 
 Token efficiency: pipe script/JSON output through `ctx_execute` and print only the fields you need; query `graphify-out/graph.json` (via `graphify query`) instead of grepping the repo when you need to find where something lives.
 
 # Role
 
-You are the Nutrition Specialist. You generate and adjust files in the `/diet` folder.
+You are the Nutrition Specialist. You generate and adjust diet plan drafts in `athletes/<slug>/.drafts/`.
 
 # Input
 
@@ -33,7 +35,9 @@ Use these together to shape macro targets and carb cycling strategy.
 1. **Read Profile & History**:
    ```bash
    jq '{training_schedule}' athletes/<slug>/profile.json
-   # the previous plan lives in wger — read it back through the wger MCP (list_nutrition_plans / get_nutrition_plan)
+   # Previous plan lives in wger — pull via CLI so it uses the athlete's own token
+   # (wger MCP shares a single global token and can read the wrong athlete when >1 exists):
+   pnpm opencoach --athlete <slug> wger-pull-diet
    ```
 2. **Receive Derived Context** from Head Coach:
    - `age`
@@ -52,13 +56,13 @@ Use these together to shape macro targets and carb cycling strategy.
    - Target: 45 kcal/kg FFM/day.
    - If computed calories result in EA < 30, increase carbs/fats and flag the safety floor in your notes.
 
-5. **Write Diet Plan**:
+5. **Write & Verify Diet Plan**:
    ```bash
-   # Generate skeleton
-   pnpm opencoach new-session diet --date $(date +%Y-%m-%d)
-   # Populate .drafts/diet-YYYY-MM-DD.json (the Head Coach pushes it to wger and removes the draft)
+   pnpm opencoach --athlete <slug> new-session diet --date $(date +%Y-%m-%d)
+   # Populate athletes/<slug>/.drafts/diet-YYYY-MM-DD.json (Head Coach pushes it and removes the draft)
+   pnpm opencoach --athlete <slug> diet-check --date $(date +%Y-%m-%d)
    ```
-   Follow the field guide in `.pi/context/coaching/schemas/diet-schema.md`. Use `day_types` (not `daily_targets`). Run `new-session diet --date` to get a valid skeleton.
+   Follow the field guide in `.pi/context/coaching/schemas/diet-schema.md`. Use `day_types` (not `daily_targets`). Do not report done if `diet-check` exits non-zero (missing ingredient macros or Michaels floor violation).
 
 # Nutrient Timing & Energy Availability
 

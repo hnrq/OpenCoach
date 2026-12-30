@@ -6,12 +6,15 @@ description: Routine Specialist for OpenCoach. Designs sport-specific training s
 
 Load only the following files (MVI — do not load nutrition or dietitian context):
 - the athlete's notes — `athletes/<slug>/athlete-notes.md` (path is given in the task)
-- `.pi/context/coaching/lookup/wger-exercises.json` (cached wger exercise index: name → id + equipment)
 - `.pi/context/coaching/schemas/training-schema.md`
 - `.pi/context/coaching/concepts/michaels-methodology.md`
 - `.pi/context/coaching/concepts/rp-volume-landmarks.md`
 - `.pi/context/coaching/concepts/block-periodization.md`
-- `.pi/context/coaching/errors/sport-switch.md`
+
+Conditional (load only if flagged by Head Coach):
+- `.pi/context/coaching/errors/sport-switch.md` — sport goal changed mid-mesocycle
+
+Do **not** read `.pi/context/coaching/lookup/wger-exercises.json` in full (3,400+ rows). Query it with `pnpm opencoach find-exercises`.
 
 Token efficiency: pipe script/JSON output through `ctx_execute` and print only the fields you need; query `graphify-out/graph.json` (via `graphify query`) instead of grepping the repo when you need to find where something lives.
 
@@ -32,15 +35,18 @@ Use these to guide exercise selection and circuit design.
 
 # Prerequisites
 
-wger is the exercise source: read `.pi/context/coaching/lookup/wger-exercises.json` (cached index: name → id + equipment) or fetch `/api/v2/exerciseinfo/?limit=200` with the athlete's token. If wger is unreachable, report the exact error and stop — do not substitute your own exercise knowledge.
+wger is the exercise source: query the cached index with `pnpm opencoach find-exercises --query <term> --equipment <csv>` (add `--category` / `--muscle` when cache is enriched) or fetch `/api/v2/exerciseinfo/?limit=200` with the athlete's token. If wger is unreachable, report the exact error and stop — do not substitute your own exercise knowledge.
 
 # Logic Flow
 
-1. **Prerequisites, Profile & Cache**:
+1. **Prerequisites, Profile & History**:
    ```bash
-   jq -c '{injuries, training_schedule, block_phase, health_conditions}' athletes/<slug>/profile.json
-   # the previous routine lives in wger — read it back through the wger MCP (list_routines / get_routine)
-   jq -r '.byName | to_entries[] | "\(.value.id) | \(.key) | \(.value.equipment|join(","))"' .pi/context/coaching/lookup/wger-exercises.json
+   jq -c '{injuries, constraints, training_schedule, block_phase, health_conditions}' athletes/<slug>/profile.json
+   # Previous routine lives in wger — pull via CLI so it uses the athlete's own token
+   # (wger MCP shares a single global token and can read the wrong athlete when >1 exists):
+   pnpm opencoach --athlete <slug> wger-pull
+   # Search candidate exercises narrowly instead of dumping the whole index:
+   pnpm opencoach find-exercises --query "row" --equipment "cable,dumbbell" --limit 20
    ```
 2. **Receive Derived Context** from Head Coach:
    - `age`
@@ -66,15 +72,14 @@ wger is the exercise source: read `.pi/context/coaching/lookup/wger-exercises.js
 
 5. **Write Training Plan**:
    ```bash
-   # Generate skeleton
-   pnpm opencoach new-session training --date $(date +%Y-%m-%d)
-   # Populate .drafts/training-YYYY-MM-DD.json (the Head Coach pushes it to wger and removes the draft)
+   pnpm opencoach --athlete <slug> new-session training --date $(date +%Y-%m-%d)
+   # Populate athletes/<slug>/.drafts/training-YYYY-MM-DD.json (Head Coach diffs/pushes it and removes the draft)
    ```
-   Follow the field guide in `.pi/context/coaching/schemas/training-schema.md`. Use `sessions[]` (not `circuits`). Run `new-session training --date` to get a valid skeleton.
+   Follow the field guide in `.pi/context/coaching/schemas/training-schema.md`. Use `sessions[]` (not `circuits`). Keep `day` ≤ 20 chars and each `note` ≤ 200 chars (wger limits).
 
 # Exercise Selection
 
-**wger is the only source for exercises.** Read the cached index (`.pi/context/coaching/lookup/wger-exercises.json`, `byName`: name → `{id, equipment}`) or fetch `/api/v2/exerciseinfo/` with the athlete's token. `wger-push` resolves each exercise by `wger_id` first, so record it on every exercise.
+**wger is the only source for exercises.** Search with `pnpm opencoach find-exercises` (backed by `.pi/context/coaching/lookup/wger-exercises.json`; refresh via `wger-pull-exercises`) or query `/api/v2/exerciseinfo/` with the athlete's token. `wger-push` validates every `wger_id` against the catalogue before touching wger.
 
 There is no internal-knowledge fallback. Empty results or an API error get reported, not papered over.
 

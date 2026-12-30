@@ -1,5 +1,4 @@
 import * as fs from 'fs';
-import * as path from 'path';
 const PDFParser = require("pdf2json");
 
 /**
@@ -38,8 +37,8 @@ async function main() {
         console.log("--- END EXTRACTED TEXT ---");
         
         console.log("\nINSTRUCTION FOR HEAD COACH:");
-        console.log("Please map the text between the markers into a valid OpenCoach 'measures' or 'diet' JSON file.");
-        console.log("Use './.pi/skills/opencoach/router.sh save-session <type> <temp_json_path>' to commit it.");
+        console.log("Measurements go into wger via `pnpm opencoach --athlete <slug> checkin`.");
+        console.log("Diet plans go into a draft via `pnpm opencoach --athlete <slug> new-session diet --date YYYY-MM-DD`, then validate with `save-session diet --date YYYY-MM-DD`.");
     });
 
     pdfParser.loadPDF(pdfPath);
