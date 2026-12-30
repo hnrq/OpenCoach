@@ -84,6 +84,22 @@ case $COMMAND in
     # Usage: opencoach wger-pull-exercises [--out <path>]
     bun run "$SCRIPTS_DIR/coach-wger-pull-exercises.ts" "$@"
     ;;
+  wger-patch)
+    # Usage: opencoach wger-patch <add|rm|set> --day <name> --id <wger_id|name> [--apply]
+    bun run "$SCRIPTS_DIR/coach-wger-patch.ts" "$@"
+    ;;
+  wger-diff)
+    # Usage: opencoach wger-diff [--date YYYY-MM-DD] [--routine <id>]
+    bun run "$SCRIPTS_DIR/coach-wger-diff.ts" "$@"
+    ;;
+  diet-check)
+    # Usage: opencoach diet-check [--date YYYY-MM-DD] [--draft <path>]
+    bun run "$SCRIPTS_DIR/coach-diet-check.ts" "$@"
+    ;;
+  floors)
+    # Usage: opencoach floors
+    bun run "$SCRIPTS_DIR/coach-floors.ts" "$@"
+    ;;
   wger-account)
     # Usage: opencoach wger-account <username> [--name "First Last"] [--no-token]
     bun run "$SCRIPTS_DIR/coach-wger-account.ts" "$@"
@@ -109,6 +125,10 @@ case $COMMAND in
     echo "  wger-pull-diet                              Pull wger nutrition plans into a diet draft"
     echo "  wger-pull-measures [--date] [--history]     Pull a wger check-in into a measures JSON"
     echo "  wger-pull-exercises                         Refresh the cached wger exercise index"
+    echo "  wger-patch <add|rm|set> --day <name> --id ...  Edit a routine in place (dry run; --apply writes)"
+    echo "  wger-diff [--date]                          Diff the local training draft against wger"
+    echo "  diet-check [--date]                         Sum diet draft macros vs targets + Michaels floors"
+    echo "  floors                                      Print Michaels floors from the latest measurement"
     echo "  wger-account <username> [--name ...]        Create wger athlete account + set active token"
     echo ""
     echo "Analysis commands:"
