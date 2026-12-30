@@ -1,4 +1,4 @@
-<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-29 -->
+<!-- Context: coaching/athlete-notes | Priority: concept-level | Updated: 2026-12-30 -->
 <!-- Load alongside profile.json — this file captures what profile.json cannot: observations, patterns, history -->
 
 # Athlete Notes — Henrique Ramos
@@ -42,6 +42,7 @@ Agents: append after every appointment if anything non-obvious was noted. Do not
 
 - **2026-04-05**: Lunch is fixed daily — treat as immovable anchor and distribute remaining macros around it.
 - **2026-04-12**: Athlete struggles with food volume — has a hard time eating too much. Prefer calorie-dense, low-volume options (e.g., bread over tapioca pancake, grape juice over whole fruit). Bread and grape juice approved and added to primary list.
+- **2026-12-30**: Rest-day carbs raised (tapioca 50→80 g): target 2040→2146 kcal (184P / 211C / 64F) — EA was 28.9 kcal/kg FFM, below the 30 floor; now 30.4. Gym 32.4 and futsal 38.1 unchanged (diet-check).
 - **2026-12-29**: Meal structure simplified — 3 meals on rest/gym days, 4 on gym+futsal days (pre-futsal snack kept); 4-5 meals was too much. Eggs and cheese moved to dinner on all day types (dinner = chicken + eggs + cheese + tapioca starch); bread swapped for tapioca starch in every dinner. Daily targets unchanged (2296 / 2694 / 2040 kcal).
 
 ## Equipment Available
